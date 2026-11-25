@@ -1,0 +1,380 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Manual theme switching: Settings offers Light · Dark · System.
+   The data-theme attribute is the source of truth; System resolves to one of them in JS. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Explicit `animate-out` utility. tw-animate-css's theme-generated `animate-out`
+tree-shakes out of the production build even though `animate-in` survives —
+without it Reka's Presence never sees `animationend` and closed dialogs stay
+mounted. Defining it here guarantees it ships. */
+@utility animate-out {
+  animation: var(--animate-out);
+}
+
+/* ---------- Design tokens (ported 1:1 from the .pen document) ---------- */
+
+@theme {
+  --font-ui: "Switzer", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Type ladder — half-pixel steps are load-bearing, do not round. */
+  --text-2xs: 0.625rem;       /* 10px   — tab labels */
+  --text-3xs: 0.65625rem;     /* 10.5px — mobile tab labels */
+  --text-2xs-plus: 0.6875rem; /* 11px   — uppercase labels, pills */
+  --text-xs-plus: 0.71875rem; /* 11.5px — tag chips, item meta */
+  --text-xs: 0.75rem;         /* 12px   — meta, counts */
+  --text-xs-md: 0.78125rem;   /* 12.5px — bylines, filter chips */
+  --text-sm: 0.8125rem;       /* 13px   — buttons, desc */
+  --text-sm-md: 0.84375rem;   /* 13.5px — body default, nav */
+  --text-base: 0.875rem;      /* 14px   — list-row titles */
+  --text-base-md: 0.90625rem; /* 14.5px — starred titles */
+  --text-md: 0.9375rem;       /* 15px   — card & section titles */
+  --text-lg: 1rem;            /* 16px   — dialog title, search query */
+  --text-lg-md: 1.03125rem;   /* 16.5px — reader paragraph (serif) */
+  --text-xl: 1.0625rem;       /* 17px   — page breadcrumb */
+  --text-2xl: 1.125rem;       /* 18px   — cover serif line */
+  --text-3xl: 1.1875rem;      /* 19px   — collection cover line */
+  --text-4xl: 1.25rem;        /* 20px   — mobile serif title */
+  --text-5xl: 1.3125rem;      /* 21px   — reader pull quote */
+  --text-6xl: 1.375rem;       /* 22px   — cover quote, collection title */
+  --text-7xl: 1.5rem;         /* 24px   — featured title, mobile headline */
+  --text-8xl: 1.625rem;       /* 26px   — page headline */
+  --text-9xl: 2rem;           /* 32px   — reader title */
+  --text-10xl: 2.75rem;       /* 44px   — Aa specimen */
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar-bg);
+  --color-tint: var(--tint);
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-tertiary: var(--text-tertiary);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-on-accent: var(--on-accent);
+
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+
+  --color-tag: var(--tag-bg);
+  --color-pill-red: var(--pill-red-bg);
+  --color-pill-blue: var(--pill-blue-bg);
+  --color-pill-blue-text: var(--pill-blue-text);
+
+  --color-cover-paper: var(--cover-paper);
+  --color-cover-ink: var(--cover-ink);
+  --color-cover-kicker: var(--cover-kicker);
+
+  /* Collection dot colours */
+  --color-dot-1: #4F46E5;
+  --color-dot-2: #059669;
+  --color-dot-3: #D97706;
+  --color-dot-4: #DB2777;
+
+  /* Theme-invariant dialog scrim (pen #1C1B1A at 33%) — stays dark in both modes */
+--color-scrim: var(--scrim);
+
+/* Theme-invariant editorial art fills */
+  --color-art-1: #1E1B2E;
+  --color-art-2: #33261A;
+  --color-art-3: #0E2A22;
+  --color-art-4: #3A1D2E;
+  --color-art-5: #2E2A33;
+  --color-art-6: #181C24;
+}
+
+:root {
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --sidebar-bg: #F4F2ED;
+  --tint: #F4EFE3;
+  --border: #E8E3D9;
+  --border-soft: #EFECE5;
+
+  --text-primary: #1C1B1A;
+  --text-secondary: #6B6860;
+  --text-tertiary: #A8A29A;
+
+  --accent: #4F46E5;
+  --accent-soft: #EFEDFD;
+  --accent-text: #4338CA;
+  --solid: #1C1B1A;
+  --on-solid: #FFFFFF;
+  --on-accent: #FFFFFF;
+
+  --success: #15803D;
+  --success-bg: #EAF7EE;
+  --warning-bg: #FEF3E2;
+  --danger: #B42318;
+  --danger-bg: #FDECEC;
+
+  --tag-bg: #F1EFE9;
+  --pill-red-bg: #FDE8E8;
+  --pill-blue-bg: #E8F4FD;
+  --pill-blue-text: #0C6EAD;
+
+  --cover-paper: #E9E2D2;
+  --cover-ink: #3D382C;
+  --cover-kicker: #8A7F66;
+
+  /* Dialog scrim — pinned dark in both modes (pen #1C1B1A) */
+  --scrim: #1C1B1A;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #161411;
+  --surface: #201D18;
+  --sidebar-bg: #1B1915;
+  --tint: #29241C;
+  --border: #322E27;
+  --border-soft: #29261F;
+
+  --text-primary: #F1EDE4;
+  --text-secondary: #B3AA9C;
+  --text-tertiary: #7D7669;
+
+  --accent: #818CF8;
+  --accent-soft: #2A2A52;
+  --accent-text: #B7BCFF;
+  --solid: #E9E4D8;
+  --on-solid: #1C1B1A;
+  --on-accent: #14122E;
+
+  --success: #4ADE80;
+  --success-bg: #12291C;
+  --warning-bg: #2F2512;
+  --danger: #FCA5A5;
+  --danger-bg: #2B1618;
+
+  --tag-bg: #2B2925;
+  --pill-red-bg: #3A2226;
+  --pill-blue-bg: #1B2A3A;
+  --pill-blue-text: #7DD3FC;
+
+  --cover-paper: #2A251C;
+  --cover-ink: #E8DCC3;
+  --cover-kicker: #A89A7E;
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Emil: press feedback, stagger, reduced motion ---------- */
+.pressable {
+transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+transition-duration: 150ms;
+transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pressable:active {
+transform: scale(0.95);
+transition-duration: 100ms;
+}
+@keyframes rise-in {
+from { opacity: 0; transform: translateY(8px); }
+to { opacity: 1; transform: translateY(0); }
+}
+.stagger-item {
+animation: rise-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.stagger-item:nth-child(1) { animation-delay: 0ms; }
+.stagger-item:nth-child(2) { animation-delay: 40ms; }
+.stagger-item:nth-child(3) { animation-delay: 80ms; }
+.stagger-item:nth-child(4) { animation-delay: 120ms; }
+.stagger-item:nth-child(5) { animation-delay: 160ms; }
+.stagger-item:nth-child(6) { animation-delay: 200ms; }
+@media (hover: hover) and (pointer: fine) {
+.hover-lift {
+transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1), border-color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.hover-lift:hover {
+transform: translateY(-4px);
+box-shadow: 0 16px 40px -16px rgb(28 27 26 / 0.25);
+border-color: color-mix(in srgb, var(--border) 60%, var(--text-tertiary));
+}
+}
+.title-link {
+text-decoration-color: transparent;
+text-underline-offset: 4px;
+transition: text-decoration-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.title-link:hover {
+text-decoration-color: var(--border);
+}
+/* Modal scrim — explicit CSS so it never depends on utility generation. */
+.dialog-overlay {
+position: fixed;
+inset: 0;
+z-index: 40;
+background-color: rgb(28 27 26 / 0.55);
+-webkit-backdrop-filter: blur(10px) saturate(1.2);
+backdrop-filter: blur(10px) saturate(1.2);
+}
+
+/* ---------- Sidebar collapse ---------- */
+.sidebar-shell {
+width: 264px;
+overflow: hidden;
+transition: width 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.sidebar-shell.is-collapsed {
+width: 64px;
+}
+.rail-label {
+transition:
+opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
+transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.sidebar-shell.is-collapsed .rail-label {
+opacity: 0;
+transform: translateX(-6px);
+pointer-events: none;
+flex: 0 0 0;
+max-width: 0;
+min-width: 0;
+overflow: hidden;
+white-space: nowrap;
+}
+.sidebar-shell.is-collapsed .sidebar-head {
+flex-direction: column;
+align-items: center;
+gap: 8px;
+padding-inline: 0;
+}
+.sidebar-shell.is-collapsed .head-toggle { margin-left: 0; }
+.sidebar-shell.is-collapsed .rail-action,
+.sidebar-shell.is-collapsed .rail-link {
+justify-content: center;
+gap: 0;
+padding-inline: 0;
+}
+.sidebar-shell.is-collapsed .rail-link > span { gap: 0; }
+.rail-nav {
+transition:
+color 120ms cubic-bezier(0.23, 1, 0.32, 1),
+background-color 120ms cubic-bezier(0.23, 1, 0.32, 1),
+border-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.rail-chevron {
+transition: transform 200ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+.sidebar-shell.is-collapsed .rail-chevron {
+transform: rotate(180deg);
+}
+
+/* Rail tooltip — anchored at the item's left edge, instant on adjacent hovers. */
+.rail-tip {
+position: fixed;
+left: 72px;
+z-index: 60;
+opacity: 1;
+transform: translateY(-50%) scale(1);
+transform-origin: left center;
+border-radius: 6px;
+border: 1px solid var(--border);
+background: var(--surface);
+padding: 6px 10px;
+font-family: var(--font-ui);
+font-size: 12px;
+color: var(--text-primary);
+white-space: nowrap;
+pointer-events: none;
+box-shadow: 0 8px 24px -12px rgb(28 27 26 / 0.25);
+transition:
+opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@starting-style {
+.rail-tip {
+opacity: 0;
+transform: translateY(-50%) scale(0.97);
+}
+}
+.rail-tip.is-instant { transition-duration: 0ms; }
+
+/* Below lg the sidebar becomes a drawer — toggle lives in the mobile topbar. */
+@media (max-width: 1023.98px) {
+.sidebar-shell,
+.sidebar-shell.is-collapsed {
+position: fixed;
+inset-block: 0;
+left: 0;
+z-index: 55;
+width: 264px;
+transform: translateX(-100%);
+transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+box-shadow: 0 16px 48px -24px rgb(28 27 26 / 0.4);
+}
+.sidebar-shell.is-mobile-open { transform: translateX(0); }
+.sidebar-shell.is-collapsed .rail-label { flex: initial; max-width: none; min-width: auto; overflow: visible; white-space: normal; opacity: 1; transform: none; pointer-events: auto; }
+.sidebar-shell.is-collapsed .sidebar-head { flex-direction: row; align-items: center; gap: 6px; padding-inline: 4px; }
+.sidebar-shell.is-collapsed .head-toggle { margin-left: auto; }
+.sidebar-shell.is-collapsed .rail-action,
+.sidebar-shell.is-collapsed .rail-link { justify-content: initial; padding-inline: 10px; }
+.sidebar-shell.is-collapsed .rail-chevron { transform: none; }
+.rail-tip { display: none; }
+.sidebar-scrim {
+position: fixed;
+inset: 0;
+z-index: 50;
+background: rgb(28 27 26 / 0.5);
+-webkit-backdrop-filter: blur(8px);
+backdrop-filter: blur(8px);
+}
+.scrim-enter-active,
+.scrim-leave-active { transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.scrim-enter-from,
+.scrim-leave-to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+.stagger-item { animation: none; }
+.pressable, .hover-lift, .title-link { transition: none; }
+.hover-lift:hover { transform: none; box-shadow: none; }
+.sidebar-shell, .rail-chevron, .rail-tip, .scrim-enter-active, .scrim-leave-active { transition: none; }
+.sidebar-shell.is-collapsed .rail-label { transform: none; }
+.rail-tip { transform: translateY(-50%); }
+}
