@@ -1,0 +1,56 @@
+export type MediaKind = 'article' | 'video' | 'thread' | 'image' | 'pdf'
+
+export interface Tag {
+  slug: string
+  label: string
+  count: number
+}
+
+export interface Collection {
+  id: string
+  title: string
+  description: string
+  itemCount: number
+  /** Short mono kicker drawn on the cover art, e.g. "LD" / "No. 04". */
+  coverKicker: string
+  /** Serif line drawn on the cover art. */
+  coverLine: string
+  /** Index into the theme-invariant art palette (1–6). */
+  coverVariant: 1 | 2 | 3 | 4 | 5 | 6
+  /** Cover swatch chosen in the create-collection dialog (hex). */
+  color?: string
+  /** Lucide icon name chosen in the create-collection dialog. */
+  icon?: string
+  /** 'private' (only you) or 'shared' (shared with team). */
+  visibility?: 'private' | 'shared'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Item {
+  id: string
+  url: string
+  title: string
+  /** Plain-text excerpt or description. */
+  excerpt?: string
+  kind: MediaKind
+  author?: string
+  /** Reading time in minutes; videos use duration instead. */
+  readMinutes?: number
+  duration?: string
+  siteName: string
+  collectionId?: string
+  tags: string[]
+  savedAt: string
+  publishedAt?: string
+  favourite: boolean
+  /** Whether a readable archived copy exists. */
+  archived: boolean
+  /** For thread items. */
+  postCount?: number
+  /** For image items. */
+  imageArt?: { font: string; specimen: string; caption: string; variant: 1 | 2 | 3 | 4 | 5 | 6 }
+}
+
+export type SortKey = 'recent' | 'oldest' | 'title' | 'relevance'
+export type ViewMode = 'grid' | 'list'

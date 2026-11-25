@@ -1,0 +1,14 @@
+{
+  "nav": {
+    "allItems": "All Items",
+    "recentlySaved": "Recently saved",
+    "favourites": "Favourites",
+    "trash": "Trash",
+    "settings": "Settings"
+  },
+  "actions": {
+    "saveUrl": "Save URL",
+    "viewAll": "View all",
+    "search": "Search library… ⌘K"
+  }
+}
