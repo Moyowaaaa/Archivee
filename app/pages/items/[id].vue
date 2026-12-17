@@ -20,13 +20,42 @@ const published = computed(() =>
     : null
 )
 
-// Placeholder body until archived full text is fetched from the API.
-const paragraphs = computed(() => [
-  item.value.excerpt,
-  'The internet has always rewarded aggregators — those who control demand and modularize supply. Search did it with intent, social did it with attention, and now conversational interfaces are doing it with tasks.',
-  'What changes with chat-native interfaces is not the theory but the leverage point. When the interface becomes the destination, distribution shifts from links to answers, and the question of who captures value gets asked all over again.',
-  'The winners will be the companies that own the relationship with the user at the moment of asking — not necessarily those with the best model, but those with the most trusted surface.'
-].filter(Boolean) as string[])
+const paragraphs = computed(() => {
+  if (item.value.readerContent) return item.value.readerContent.split(/\n{2,}/).filter(Boolean)
+  return [item.value.excerpt].filter(Boolean) as string[]
+})
+
+let extractionTimer: ReturnType<typeof setInterval> | undefined
+
+onMounted(async () => {
+  try {
+    await library.refreshItem(item.value.id)
+    if (item.value.extractionStatus === 'PENDING' || item.value.extractionStatus === 'EXTRACTING') {
+      extractionTimer = setInterval(async () => {
+        try {
+          const refreshed = await library.refreshItem(item.value.id)
+          if (refreshed.extractionStatus !== 'PENDING' && refreshed.extractionStatus !== 'EXTRACTING') {
+            if (extractionTimer) clearInterval(extractionTimer)
+            extractionTimer = undefined
+          }
+        } catch { /* keep the current item visible while the API is unavailable */ }
+      }, 1500)
+    }
+  } catch { /* the page already has the item loaded from the library */ }
+})
+
+onBeforeUnmount(() => {
+  if (extractionTimer) clearInterval(extractionTimer)
+})
+
+async function handleDeleted() {
+  await navigateTo('/')
+}
+
+async function deleteItem() {
+  if (import.meta.client && !window.confirm('Delete this saved item permanently?')) return
+  if (await library.removeItem(item.value.id)) await navigateTo('/')
+}
 </script>
 
 <template>
@@ -60,11 +89,22 @@ const paragraphs = computed(() => [
             Saved {{ formatRelative(item.savedAt) }}
           </p>
 
-          <div class="flex flex-col justify-center gap-2 rounded-md bg-cover-paper px-[26px] py-[26px]">
-            <p class="font-serif text-5xl text-cover-ink">“Control demand, and you control the market.”</p>
-          </div>
+          <img
+            v-if="item.thumbnailUrl"
+            :src="item.thumbnailUrl"
+            :alt="`${item.title} preview`"
+            class="max-h-[520px] w-full rounded-md bg-sidebar object-contain"
+            loading="eager"
+          >
 
-          <div class="flex flex-col gap-4">
+          <iframe
+            v-else-if="item.kind === 'pdf'"
+            :src="item.url"
+            :title="`${item.title} document preview`"
+            class="h-[620px] w-full rounded-md border border-border"
+          />
+
+          <div v-if="paragraphs.length" class="flex flex-col gap-4">
             <p
               v-for="(paragraph, i) in paragraphs"
               :key="i"
@@ -72,6 +112,9 @@ const paragraphs = computed(() => [
             >
               {{ paragraph }}
             </p>
+          </div>
+          <div v-else class="rounded-md bg-sidebar p-4 text-sm text-fg-secondary">
+            Readable archived content is not available yet. The saved URL is ready while extraction is being built.
           </div>
         </article>
 
@@ -88,9 +131,7 @@ const paragraphs = computed(() => [
               <Icon name="lucide:star" :size="15" :class="item.favourite ? 'fill-accent-text text-accent-text' : ''" />
               {{ item.favourite ? 'Saved' : 'Favourite' }}
             </UiButton>
-            <UiButton variant="outline" size="icon" class="size-9 shrink-0" aria-label="More actions">
-              <Icon name="lucide:ellipsis" :size="15" />
-            </UiButton>
+            <ItemActions :item="item" @deleted="handleDeleted" />
           </div>
 
           <div class="flex flex-col gap-2.5 rounded-md border border-border bg-surface p-4">
@@ -122,11 +163,28 @@ const paragraphs = computed(() => [
             View original ↗
           </a>
 
+          <button
+            type="button"
+            class="flex items-center justify-center gap-2 rounded-sm border border-danger/30 px-3.5 py-[11px] text-sm font-semibold text-danger transition-colors hover:bg-danger-bg"
+            @click="deleteItem"
+          >
+            <Icon name="lucide:trash-2" :size="14" />
+            Delete saved item
+          </button>
+
           <div v-if="item.archived" class="flex gap-2 rounded-sm bg-success-bg p-3">
             <Icon name="lucide:check" :size="14" class="mt-0.5 shrink-0 text-success" />
             <p class="text-xs text-success">
               Archived copy saved — readable even if the original goes down.
             </p>
+          </div>
+          <div v-else-if="item.extractionStatus !== 'FAILED'" class="flex gap-2 rounded-sm bg-sidebar p-3">
+            <Icon name="lucide:clock-3" :size="14" class="mt-0.5 shrink-0 text-fg-tertiary" />
+            <p class="text-xs text-fg-secondary">Archive extraction is pending. The original link remains available below.</p>
+          </div>
+          <div v-if="item.extractionStatus === 'FAILED'" class="flex flex-col gap-2 rounded-sm border border-danger/20 bg-danger-bg p-3">
+            <p class="text-xs text-danger">{{ item.extractionError || 'Metadata extraction failed.' }}</p>
+            <UiButton variant="outline" size="sm" @click="library.retryExtraction(item.id)">Retry extraction</UiButton>
           </div>
         </aside>
       </div>

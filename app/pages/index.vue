@@ -18,6 +18,7 @@ watch(
   () => route.query.tag,
   (tag) => {
     library.activeTag = typeof tag === 'string' ? tag : null
+    void library.fetchItems({ reset: true }).catch(() => {})
   },
   { immediate: true }
 )
@@ -28,7 +29,8 @@ const rest = computed(() => visible.value.slice(1))
 const topRow = computed(() => rest.value.slice(0, 3))
 const moreItems = computed(() => rest.value.slice(3))
 
-const eyebrow = computed(() => `${formatLongDate()} · ${formatGreeting()}, Maya`)
+const auth = useAuthStore()
+const eyebrow = computed(() => `${formatLongDate()} · ${formatGreeting()}, ${auth.user?.firstName || 'there'}`)
 const sub = computed(
   () => `${library.recentCount} items saved this week · ${library.unreadCount} articles waiting to be read`
 )
@@ -43,7 +45,12 @@ const sub = computed(
     <TypeFilterChips />
 
     <div class="flex flex-col gap-[18px] px-7 pb-7 pt-1 max-md:px-4 max-md:pb-4">
-      <template v-if="featured">
+      <div v-if="library.loading && !library.items.length" class="flex items-center justify-center rounded-md border border-border bg-surface px-6 py-12 text-sm text-fg-tertiary">
+        <Icon name="lucide:loader-circle" :size="16" class="mr-2 animate-spin" />
+        Loading your library…
+      </div>
+
+      <template v-else-if="featured">
         <SectionHeader title="Recently saved" class="max-md:hidden">
           <template #action>
             <NuxtLink to="/search" class="pressable flex items-center gap-1 text-sm font-medium text-accent-text">
@@ -62,6 +69,10 @@ const sub = computed(
         </div>
 
         <ItemList v-if="moreItems.length" :items="moreItems" />
+
+        <UiButton v-if="library.hasMore" variant="outline" size="md" class="self-center" @click="library.loadMore()">
+          Load more
+        </UiButton>
       </template>
 
       <UiEmptyState

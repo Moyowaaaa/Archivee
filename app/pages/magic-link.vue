@@ -2,13 +2,16 @@
 definePageMeta({ layout: 'auth' })
 useHead({ title: 'Check your inbox' })
 
+await navigateTo('/signin', { replace: true })
+
 const route = useRoute()
 
 const email = computed(() =>
   typeof route.query.email === 'string' && route.query.email ? route.query.email : 'your email'
 )
 
-// Return the user to whichever screen they arrived from.
+// Password authentication is the active Stage 1 contract; keep this legacy
+// route as a safe redirect for old links.
 const backTo = computed(() => (route.query.from === 'signin' ? '/signin' : '/signup'))
 const backLabel = computed(() => (route.query.from === 'signin' ? 'Try a different email.' : 'Go back and try again.'))
 
@@ -19,8 +22,7 @@ let cooldown: ReturnType<typeof setTimeout> | null = null
 async function resend() {
   if (resending.value || resent.value) return
   resending.value = true
-  // Stands in for POST /auth/magic-link.
-  await new Promise(resolve => setTimeout(resolve, 600))
+  await navigateTo('/signin')
   resending.value = false
   resent.value = true
   cooldown = setTimeout(() => {

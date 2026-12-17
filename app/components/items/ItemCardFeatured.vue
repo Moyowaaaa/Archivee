@@ -61,7 +61,7 @@ const starKey = computed(() => `${props.item.id}-${props.item.favourite ? 'on' :
           :class="cn('star-pulse', item.favourite ? 'text-accent' : '')"
           @click="library.toggleFavourite(item.id)"
         />
-        <UiIconButton icon="lucide:ellipsis" :size="17" label="More actions" />
+        <ItemActions :item="item" />
       </div>
     </div>
   </div>
@@ -70,18 +70,16 @@ const starKey = computed(() => `${props.item.id}-${props.item.favourite ? 'on' :
   <aside
     class="relative flex w-[340px] shrink-0 flex-col justify-between overflow-hidden bg-art-1 p-7 max-md:hidden"
   >
+    <img
+      v-if="item.thumbnailUrl"
+      :src="item.thumbnailUrl"
+      :alt="`${item.title} thumbnail`"
+      class="absolute inset-0 size-full object-cover"
+      loading="lazy"
+    >
     <!-- subtle art gradient — the one decorative moment -->
-    <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/8 via-transparent to-black/20" aria-hidden="true" />
-    <span class="relative text-2xs-plus font-bold uppercase tracking-[2px] text-cover-kicker">
-      {{ domain }}
-    </span>
-    <p class="relative font-serif text-6xl font-medium italic leading-[1.25] text-cover-paper">
-      “Control demand, and you control the market.”
-    </p>
-    <span class="relative flex items-center gap-2 text-xs text-cover-kicker">
-      <span class="inline-block h-px w-6 bg-cover-kicker/60" aria-hidden="true" />
-      Leading the shelf
-    </span>
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-black/15 via-black/5 to-black/50" aria-hidden="true" />
+ 
   </aside>
 </article>
 </template>

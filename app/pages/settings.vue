@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import AppTopbar from '~/components/layout/AppTopbar.vue'
 import SettingRow from '~/components/settings/SettingRow.vue'
+import UiButton from '~/components/ui/UiButton.vue'
 
 useHead({ title: 'Settings' })
 const { preference, setTheme } = useAppearance()
+const auth = useAuthStore()
 
 const themes = [
   { value: 'light', label: 'Light' },
@@ -27,9 +29,9 @@ const themeModel = computed({
           <h2 class="text-md font-semibold text-fg">Saving & appearance</h2>
         </div>
 
-        <SettingRow label="Default collection" value="Inbox — triage weekly" clickable />
+        <SettingRow label="Default collection" value="Coming in a later stage" />
         <div class="border-t border-border-soft">
-          <SettingRow label="Auto-fetch full text" value="On · PDFs included" clickable />
+          <SettingRow label="Auto-fetch full text" value="Coming with extraction" />
         </div>
 
         <div class="flex items-center justify-between border-t border-border-soft px-[18px] py-[13px]">
@@ -57,15 +59,18 @@ const themeModel = computed({
         </div>
 
         <div class="border-t border-border-soft">
-          <SettingRow label="Export" value="Download .zip · last export Nov 1" clickable />
+          <SettingRow label="Export" value="Coming in a later stage" />
         </div>
       </div>
 
       <UiEmptyState
         icon="lucide:inbox"
-        title="Trash is empty — nothing to restore."
-        description="Deleted items rest here for 30 days. Empty collections show a similar calm state with a clear next step."
+        title="Trash is coming next."
+        description="Items are currently deleted permanently by the API. Soft-delete and restore will arrive in the next stage."
       />
+      <UiButton variant="outline" size="md" class="self-start" @click="auth.logout().then(() => navigateTo('/signin'))">
+        Sign out
+      </UiButton>
     </div>
   </div>
 </template>

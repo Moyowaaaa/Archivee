@@ -33,6 +33,7 @@ export interface ApiCollection {
   id: string
   name: string
   description: string | null
+  readerContent: string | null
   color: string | null
   itemCount: number
   createdAt: string

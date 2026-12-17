@@ -11,6 +11,7 @@ const library = useLibraryStore()
 
 const collection = computed(() => library.collectionById(route.params.id as string))
 useHead({ title: () => collection.value?.title ?? 'Collection' })
+onMounted(() => { void library.fetchCollectionItems(route.params.id as string).catch(() => {}) })
 
 onBeforeUnmount(() => library.setActiveCollection(null))
 
@@ -50,14 +51,6 @@ const created = computed(() =>
           <p class="text-sm-md text-fg-secondary">{{ collection.description }}</p>
           <p class="text-xs text-fg-tertiary">{{ collection.itemCount }} items · Created {{ created }}</p>
           <div class="flex gap-2 pt-1">
-            <UiButton variant="solid" size="md">
-              <Icon name="lucide:plus" :size="14" />
-              Add to collection
-            </UiButton>
-            <UiButton variant="outline" size="md">
-              <Icon name="lucide:share-2" :size="14" />
-              Share
-            </UiButton>
           </div>
         </div>
       </div>
@@ -82,6 +75,9 @@ const created = computed(() =>
         title="This shelf is empty."
         description="Add an item from your library, or save something new straight into it."
       />
+      <UiButton v-if="library.collectionItemHasMore[route.params.id as string]" variant="outline" size="md" class="self-center" @click="library.loadMoreCollectionItems(route.params.id as string)">
+        Load more items
+      </UiButton>
     </div>
   </div>
 </template>

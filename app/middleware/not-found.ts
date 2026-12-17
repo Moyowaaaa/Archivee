@@ -3,7 +3,7 @@
  * render a stable root element. Rendering content behind a root-level `v-if`
  * makes Nuxt treat the page as a client-only route (nothing is SSR'd).
  */
-export default defineNuxtRouteMiddleware((to) => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const library = useLibraryStore()
 
   if (to.name === 'collections-id') {
@@ -17,7 +17,8 @@ export default defineNuxtRouteMiddleware((to) => {
   if (to.name === 'items-id') {
     const id = to.params.id
     if (!library.items.some(i => i.id === id)) {
-      throw createError({ statusCode: 404, statusMessage: 'Item not found', fatal: true })
+      try { await library.refreshItem(id as string) }
+      catch { throw createError({ statusCode: 404, statusMessage: 'Item not found', fatal: true }) }
     }
   }
 })

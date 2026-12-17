@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 
-type SaveState = 'idle' | 'fetching' | 'ready' | 'error'
+type SaveState = 'idle' | 'fetching' | 'ready' | 'saving' | 'error'
 
 interface MetadataPreview {
   title: string
@@ -29,6 +29,7 @@ export const useSaveDialogStore = defineStore('saveDialog', {
     state: 'idle' as SaveState,
     preview: null as MetadataPreview | null,
     errorMessage: '',
+    duplicateItemId: null as string | null,
     collectionId: undefined as string | undefined,
     /** Raw comma-separated input; split into tags on submit. */
     tagsText: ''
@@ -40,6 +41,7 @@ export const useSaveDialogStore = defineStore('saveDialog', {
       this.state = 'idle'
       this.preview = null
       this.errorMessage = ''
+      this.duplicateItemId = null
       this.tagsText = ''
       if (fetchTimer) clearTimeout(fetchTimer)
     },
@@ -62,7 +64,7 @@ export const useSaveDialogStore = defineStore('saveDialog', {
         return false
       }
     },
-    /** Debounced metadata fetch. Replaced by a real API call once the backend exists. */
+    /** The API saves immediately and starts safe metadata extraction in the background. */
     fetchMetadata() {
       if (fetchTimer) clearTimeout(fetchTimer)
       this.preview = null
@@ -73,28 +75,11 @@ export const useSaveDialogStore = defineStore('saveDialog', {
         return
       }
 
-      this.state = 'fetching'
-      fetchTimer = setTimeout(() => {
-        const domain = domainFromUrl(this.url)
-        if (domain.includes('unreachable') || domain.includes('example.invalid')) {
-          this.state = 'error'
-          this.errorMessage =
-            "Couldn't fetch metadata — the link will still save, and we'll retry extraction."
-          return
-        }
-        this.preview = {
-          title: this.url.includes('aggregation')
-            ? 'Aggregation Theory and the Next Wave of AI Interfaces'
-            : domain,
-          siteName: domain,
-          kind: 'Article',
-          readMinutes: 12
-        }
-        this.state = 'ready'
-      }, 650)
+      this.state = 'ready'
+      this.preview = { title: domainFromUrl(this.url), siteName: domainFromUrl(this.url), kind: 'Link' }
     },
-    /** Saves into the library store. Always closes the dialog on submit. */
-    submit(): 'saved' | 'duplicate' | 'invalid' {
+    /** Saves into the API. */
+    async submit(): Promise<'saved' | 'duplicate' | 'invalid' | 'error'> {
       if (!this.isValidUrl(this.url)) {
         this.state = 'error'
         this.errorMessage = "That doesn't look like a valid link — try a full https:// URL."
@@ -102,18 +87,17 @@ export const useSaveDialogStore = defineStore('saveDialog', {
       }
 
       const library = useLibraryStore()
-      const preview = this.preview
-      const ok = library.saveItem({
-        url: this.url,
-        title: preview?.title ?? domainFromUrl(this.url),
-        siteName: preview?.siteName ?? domainFromUrl(this.url),
-        readMinutes: preview?.readMinutes,
-        collectionId: this.collectionId,
-        tags: parseTags(this.tagsText)
-      })
-
-      this.hide()
-      return ok ? 'saved' : 'duplicate'
+      this.state = 'saving'
+      try {
+        await library.saveItem({ url: this.url, collectionId: this.collectionId, tags: parseTags(this.tagsText) })
+        this.hide()
+        return 'saved'
+      } catch (cause: any) {
+        this.state = 'error'
+        this.duplicateItemId = cause?.body?.existingItem?.id ?? null
+        this.errorMessage = cause?.status === 409 ? 'This link is already in your library.' : cause?.message ?? 'Unable to save this link.'
+        return cause?.status === 409 ? 'duplicate' : 'error'
+      }
     }
   }
 })

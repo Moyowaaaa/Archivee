@@ -81,7 +81,7 @@ async function onSubmit() {
       </div>
 
       <div v-else-if="save.state === 'idle'" class="rounded-md bg-sidebar px-3.5 py-3">
-        <p class="text-xs text-fg-tertiary">Paste a link and Archive will save it now. Metadata enrichment comes next.</p>
+        <p class="text-xs text-fg-tertiary">Paste a link and Archive will save it now, then fetch its metadata safely.</p>
       </div>
 
       <div class="flex gap-2">

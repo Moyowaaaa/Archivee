@@ -3,10 +3,12 @@ import AppTopbar from '~/components/layout/AppTopbar.vue'
 
 useHead({ title: 'Favourites' })
 const library = useLibraryStore()
+onMounted(() => { void library.fetchItems({ reset: true, favourite: true }).catch(() => {}) })
+onBeforeUnmount(() => { void library.fetchItems({ reset: true }).catch(() => {}) })
 
 const favourites = computed(() => library.items.filter(i => i.favourite))
 const collectionSpread = computed(
-  () => new Set(favourites.value.map(i => i.collectionId).filter(Boolean)).size
+  () => new Set(favourites.value.flatMap(i => i.collectionIds ?? (i.collectionId ? [i.collectionId] : []))).size
 )
 </script>
 

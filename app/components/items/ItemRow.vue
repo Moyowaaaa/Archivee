@@ -32,6 +32,6 @@ const sub = computed(() => {
       :class="cn('max-md:hidden', item.favourite ? 'text-accent' : '')"
       @click="library.toggleFavourite(item.id)"
     />
-    <UiIconButton icon="lucide:ellipsis" label="More actions" />
+    <ItemActions :item="item" />
   </div>
 </template>

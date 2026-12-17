@@ -3,7 +3,6 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogOverlay,
   DialogPortal,
   DialogRoot,
   DialogTitle,
@@ -23,17 +22,15 @@ defineEmits<DialogRootEmits>()
 defineOptions({ inheritAttrs: false })
 
 const open = defineModel<boolean>('open', { required: true })
-
 </script>
 
 <template>
-  <!-- Reka emits update:open for its own close paths (Escape, overlay click,
-  internal close button); v-model routes those straight to the parent. -->
   <DialogRoot v-model:open="open" :modal="props.modal ?? true">
+    <!-- Plain scrim: no portal or animation-utility dependency. -->
+    <Transition name="scrim">
+      <div v-if="open" class="dialog-overlay" aria-hidden="true" @click="open = false" />
+    </Transition>
     <DialogPortal>
-      <DialogOverlay
-        class="dialog-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-200"
-      />
       <DialogContent
         v-bind="$attrs"
         :class="
