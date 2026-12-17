@@ -4,21 +4,30 @@ useHead({ title: 'Create your account' })
 
 const name = ref('')
 const email = ref('')
+const password = ref('')
 const error = ref('')
 const submitting = ref(false)
+const auth = useAuthStore()
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 async function onSubmit() {
   error.value = ''
-  if (!emailPattern.test(email.value.trim())) {
-    error.value = 'Enter a valid email address so we can send your link.'
+  if (!emailPattern.test(email.value.trim()) || password.value.length < 8) {
+    error.value = 'Enter a valid email and a password with at least 8 characters.'
     return
   }
 
   submitting.value = true
-  // Hand-off to the magic-link screen; a real POST /auth/magic-link lands here.
-  await navigateTo({ path: '/magic-link', query: { email: email.value.trim(), from: 'signup' } })
+  const parts = name.value.trim().split(/\s+/).filter(Boolean)
+  const ok = await auth.register({
+    email: email.value.trim(),
+    password: password.value,
+    firstName: parts[0],
+    lastName: parts.slice(1).join(' ') || undefined
+  })
+  if (ok) await navigateTo('/')
+  else error.value = auth.error || 'Unable to create your account.'
   submitting.value = false
 }
 </script>
@@ -27,7 +36,7 @@ async function onSubmit() {
   <form class="flex flex-col gap-[18px]" novalidate @submit.prevent="onSubmit">
     <h1 class="text-8xl font-semibold leading-[1.2] text-fg">Start your library</h1>
     <p class="text-base leading-[1.5] text-fg-secondary">
-      Free up to 500 items. No credit card, no password — just your email.
+      Start your personal library with a free account.
     </p>
 
     <AuthField
@@ -37,6 +46,17 @@ async function onSubmit() {
       icon="lucide:user"
       placeholder="Maya Krishnan"
       autocomplete="name"
+    />
+
+    <AuthField
+      id="signup-password"
+      v-model="password"
+      label="Password"
+      icon="lucide:lock"
+      type="password"
+      placeholder="At least 8 characters"
+      autocomplete="new-password"
+      :error="error"
     />
 
     <AuthField
@@ -56,11 +76,11 @@ async function onSubmit() {
       class="pressable flex items-center justify-center gap-2 rounded-sm bg-accent px-4 py-[13px] text-base-md font-semibold text-on-accent transition-colors duration-150 ease-out hover:bg-accent/90 disabled:opacity-60"
     >
       <Icon name="lucide:send" :size="16" />
-      {{ submitting ? 'Sending link…' : 'Create my account' }}
+      {{ submitting ? 'Creating account…' : 'Create my account' }}
     </button>
 
     <p class="text-xs leading-[1.25] text-fg-tertiary">
-      By continuing you agree to the Terms and Privacy Policy. We'll email you a sign-in link — no password to remember.
+      By continuing you agree to the Terms and Privacy Policy.
     </p>
 
     <p class="text-sm text-fg-secondary">
