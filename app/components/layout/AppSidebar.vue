@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const library = useLibraryStore()
+const auth = useAuthStore()
 const saveDialog = useSaveDialogStore()
 const createCollection = useCreateCollectionStore()
 const route = useRoute()
@@ -185,8 +186,8 @@ function tipFor(label: string) {
     <div class="mt-auto flex items-center gap-2.5 px-2.5 py-1.5">
       <span class="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-text">M</span>
       <span class="rail-label flex min-w-0 flex-col gap-px">
-        <span class="truncate text-sm font-medium text-fg">Maya Krishnan</span>
-        <span class="truncate text-2xs-plus text-fg-tertiary">Pro trial · 12 days left</span>
+        <span class="truncate text-sm font-medium text-fg">{{ auth.displayName }}</span>
+        <span class="truncate text-2xs-plus text-fg-tertiary">Personal library</span>
       </span>
     </div>
   </aside>

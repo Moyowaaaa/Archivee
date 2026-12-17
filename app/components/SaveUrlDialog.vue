@@ -13,7 +13,7 @@ const collectionOptions = computed(() => [
 
 // Save is enabled as soon as there is a plausible URL — submitting while
 // metadata is still loading is fine and must not silently do nothing.
-const canSave = computed(() => save.isValidUrl(save.url))
+const canSave = computed(() => save.isValidUrl(save.url) && save.state !== 'saving')
 
 // Computed bridge to the store: Reka's close paths write back through this
 // setter, so every close route lands in save.hide().
@@ -29,10 +29,10 @@ watch(() => save.open, (isOpen) => {
   if (isOpen && !save.collectionId) save.collectionId = 'inbox'
 })
 
-function onSubmit() {
+async function onSubmit() {
   // The store always closes the dialog on submit. An invalid URL is the one
   // case that keeps it open, so the user can correct it.
-  save.submit()
+  await save.submit()
 }
 </script>
 
@@ -75,13 +75,13 @@ function onSubmit() {
         <div class="flex min-w-0 flex-col gap-1">
           <span class="text-sm-md font-semibold text-fg">{{ save.preview.title }}</span>
           <span class="text-xs text-success">
-            {{ save.preview.siteName }} · {{ save.preview.kind }}<template v-if="save.preview.readMinutes"> · {{ save.preview.readMinutes }} min</template> — metadata fetched ✓
+            {{ save.preview.siteName }} · ready to save
           </span>
         </div>
       </div>
 
       <div v-else-if="save.state === 'idle'" class="rounded-md bg-sidebar px-3.5 py-3">
-        <p class="text-xs text-fg-tertiary">Paste a link and we'll fetch the title, type, and reading time.</p>
+        <p class="text-xs text-fg-tertiary">Paste a link and Archive will save it now. Metadata enrichment comes next.</p>
       </div>
 
       <div class="flex gap-2">
@@ -105,7 +105,9 @@ function onSubmit() {
 
       <div class="flex items-center justify-between">
         <span class="text-xs text-fg-tertiary">Press ⏎ to save instantly</span>
-        <UiButton type="submit" variant="accent" size="lg" :disabled="!canSave">Save item</UiButton>
+        <UiButton type="submit" variant="accent" size="lg" :disabled="!canSave">
+          {{ save.state === 'saving' ? 'Saving…' : 'Save item' }}
+        </UiButton>
       </div>
     </form>
 
@@ -115,7 +117,10 @@ function onSubmit() {
       role="alert"
     >
       <Icon name="lucide:triangle-alert" :size="16" class="shrink-0 text-danger" />
-      <p class="text-xs-md text-danger">{{ save.errorMessage }}</p>
+        <p class="text-xs-md text-danger">
+          {{ save.errorMessage }}
+          <NuxtLink v-if="save.duplicateItemId" :to="`/items/${save.duplicateItemId}`" class="ml-1 font-semibold underline" @click="save.hide()">Open it</NuxtLink>
+        </p>
     </div>
   </UiDialog>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiDialog from '~/components/ui/UiDialog.vue'
 import UiButton from '~/components/ui/UiButton.vue'
-import { COVER_COLORS, COLLECTION_ICONS } from '~/stores/create-collection'
+import { COVER_COLORS } from '~/stores/create-collection'
 
 const create = useCreateCollectionStore()
 
@@ -15,8 +15,8 @@ const dialogOpen = computed({
   }
 })
 
-function onSubmit() {
-  create.submit()
+async function onSubmit() {
+  await create.submit()
 }
 </script>
 
@@ -69,60 +69,19 @@ function onSubmit() {
         </div>
       </div>
 
-      <div class="flex flex-col gap-2">
-        <span class="text-xs font-semibold text-fg-secondary">Icon</span>
-        <div class="flex gap-2" role="radiogroup" aria-label="Icon">
-          <button
-            v-for="icon in COLLECTION_ICONS"
-            :key="icon"
-            type="button"
-            role="radio"
-            :aria-checked="create.icon === icon"
-            :aria-label="`Icon ${icon}`"
-            class="pressable flex size-10 items-center justify-center rounded-[8px] border bg-sidebar transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            :class="create.icon === icon ? 'border-accent text-accent-text' : 'border-border text-fg-secondary hover:text-fg'"
-            @click="create.icon = icon"
-          >
-            <Icon :name="`lucide:${icon}`" :size="18" />
-          </button>
-        </div>
-      </div>
-
-      <div class="flex gap-2" role="radiogroup" aria-label="Visibility">
-        <button
-          type="button"
-          role="radio"
-          :aria-checked="create.visibility === 'private'"
-          class="pressable flex flex-1 items-center gap-2 rounded-sm border px-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          :class="create.visibility === 'private' ? 'border-accent bg-accent-soft font-semibold text-accent-text' : 'border-border bg-surface text-fg-secondary hover:text-fg'"
-          @click="create.visibility = 'private'"
-        >
-          <Icon name="lucide:lock" :size="15" :class="create.visibility === 'private' ? 'text-accent-text' : 'text-fg-secondary'" />
-          Private — only you
-        </button>
-        <button
-          type="button"
-          role="radio"
-          :aria-checked="create.visibility === 'shared'"
-          class="pressable flex flex-1 items-center gap-2 rounded-sm border px-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          :class="create.visibility === 'shared' ? 'border-accent bg-accent-soft font-semibold text-accent-text' : 'border-border bg-surface text-fg-secondary hover:text-fg'"
-          @click="create.visibility = 'shared'"
-        >
-          <Icon name="lucide:users" :size="15" :class="create.visibility === 'shared' ? 'text-accent-text' : 'text-fg-secondary'" />
-          Shared with team
-        </button>
-      </div>
-
       <div class="flex items-center justify-between">
         <span class="text-xs text-fg-tertiary">You can add items right after</span>
         <div class="flex gap-2">
           <UiButton type="button" variant="outline" size="md" @click="create.hide()">Cancel</UiButton>
-          <UiButton type="submit" variant="accent" size="md" :disabled="!create.canCreate">
+          <UiButton type="submit" variant="accent" size="md" :disabled="!create.canCreate || create.submitting">
             <Icon name="lucide:plus" :size="14" />
-            Create collection
+            {{ create.submitting ? 'Creating…' : 'Create collection' }}
           </UiButton>
         </div>
       </div>
+      <p v-if="create.error" class="rounded-sm border border-danger bg-danger-bg px-4 py-3 text-xs-md text-danger" role="alert">
+        {{ create.error }}
+      </p>
     </form>
   </UiDialog>
 </template>
