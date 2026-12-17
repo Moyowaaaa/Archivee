@@ -19,10 +19,6 @@ export interface Collection {
   coverVariant: 1 | 2 | 3 | 4 | 5 | 6
   /** Cover swatch chosen in the create-collection dialog (hex). */
   color?: string
-  /** Lucide icon name chosen in the create-collection dialog. */
-  icon?: string
-  /** 'private' (only you) or 'shared' (shared with team). */
-  visibility?: 'private' | 'shared'
   createdAt: string
   updatedAt: string
 }
@@ -40,12 +36,19 @@ export interface Item {
   duration?: string
   siteName: string
   collectionId?: string
+  collectionIds?: string[]
   tags: string[]
+  tagIds?: string[]
   savedAt: string
   publishedAt?: string
   favourite: boolean
   /** Whether a readable archived copy exists. */
   archived: boolean
+  isArchived?: boolean
+  extractionStatus?: 'PENDING' | 'EXTRACTING' | 'COMPLETED' | 'FAILED'
+  extractionError?: string
+  faviconUrl?: string
+  thumbnailUrl?: string
   /** For thread items. */
   postCount?: number
   /** For image items. */

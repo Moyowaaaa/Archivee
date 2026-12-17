@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppTopbar from '~/components/layout/AppTopbar.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
+import UiButton from '~/components/ui/UiButton.vue'
 
 useHead({ title: 'Search' })
 
@@ -9,13 +10,11 @@ const library = useLibraryStore()
 const route = useRoute()
 const inputEl = ref<HTMLInputElement | null>(null)
 
-watch(
-  () => route.query.q,
-  (q) => {
-    if (typeof q === 'string') search.query = q
-  },
-  { immediate: true }
-)
+if (typeof route.query.q === 'string') search.query = route.query.q
+watch(() => route.query.q, (q) => {
+  if (typeof q === 'string' && q !== search.query) search.query = q
+})
+watch(() => search.query, () => { void search.run({ reset: true }) }, { immediate: true })
 
 const collectionName = computed(() =>
   search.collectionId ? library.collectionById(search.collectionId)?.title : null
@@ -66,6 +65,10 @@ onMounted(() => inputEl.value?.focus())
       <p v-if="search.query" class="text-xs-md text-fg-tertiary">
         {{ search.results.length }} results · searched titles, notes & full text
       </p>
+      <p v-if="search.isSearching" class="text-xs text-fg-tertiary">Searching…</p>
+      <p v-if="search.error" class="rounded-sm border border-danger bg-danger-bg px-4 py-3 text-xs-md text-danger" role="alert">
+        {{ search.error }}
+      </p>
 
       <!-- Results -->
       <div v-if="search.bestMatch" class="grid grid-cols-2 gap-3.5 max-md:grid-cols-1">
@@ -96,18 +99,22 @@ onMounted(() => inputEl.value?.focus())
       </div>
 
       <UiEmptyState
-        v-else-if="search.query"
+        v-else-if="search.query && !search.isSearching && !search.error"
         icon="lucide:search-x"
         title="No matches — try a broader phrase."
         description="Search covers titles, notes, tags, and archived full text."
       />
 
       <UiEmptyState
-        v-else
+        v-else-if="!search.query"
         icon="lucide:search"
         title="Search everything you've saved."
         description="Start typing — results update as you go."
       />
+
+      <UiButton v-if="search.hasMore" variant="outline" size="md" class="self-center" @click="search.loadMore()">
+        Load more results
+      </UiButton>
     </div>
   </div>
 </template>
