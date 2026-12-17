@@ -103,7 +103,8 @@ export const api = {
     update: (id: string, body: Record<string, unknown>) =>
       apiRequest<ApiSavedItem>(`/saved-items/${id}`, { method: 'PATCH', body }),
     remove: (id: string) => apiRequest<void>(`/saved-items/${id}`, { method: 'DELETE' }),
-    visit: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/visit`, { method: 'POST' })
+    visit: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/visit`, { method: 'POST' }),
+    extract: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/extract`, { method: 'POST' })
   },
   collections: {
     list: () => apiRequest<ApiCollection[]>('/collections'),

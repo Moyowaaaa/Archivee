@@ -32,7 +32,10 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
 </script>
 
 <template>
-  <article class="hover-lift flex flex-col overflow-hidden rounded-md border border-border bg-surface">
+  <article class="relative hover-lift flex flex-col overflow-hidden rounded-md border border-border bg-surface">
+    <div class="absolute right-3 top-3 z-10">
+      <ItemActions :item="item" />
+    </div>
     <!-- Video -->
     <template v-if="item.kind === 'video'">
       <div class="flex flex-col items-center justify-center gap-2 bg-art-6 p-5 max-md:p-5.5">
