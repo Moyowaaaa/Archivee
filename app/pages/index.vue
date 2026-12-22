@@ -8,6 +8,7 @@ import ItemCard from '~/components/items/ItemCard.vue'
 import ItemList from '~/components/items/ItemList.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
 import UiButton from '~/components/ui/UiButton.vue'
+import LibraryPageSkeleton from '~/components/skeleton/LibraryPageSkeleton.vue'
 
 const library = useLibraryStore()
 const route = useRoute()
@@ -43,6 +44,7 @@ const topRow = computed(() => rest.value.slice(0, 3))
 const moreItems = computed(() => rest.value.slice(3))
 
 const auth = useAuthStore()
+const saveDialog = useSaveDialogStore()
 const eyebrow = computed(() => `${formatLongDate()} · ${formatGreeting()}, ${auth.user?.firstName || 'there'}`)
 const sub = computed(
   () => weekOnly.value
@@ -59,15 +61,19 @@ const sub = computed(
       :eyebrow="eyebrow"
       :headline="weekOnly ? 'What you saved in the last seven days.' : 'Everything worth remembering, in one place.'"
       :sub="sub"
-    />
+    >
+      <template #action>
+        <UiButton variant="accent" size="lg" class="max-md:w-full" @click="saveDialog.show()">
+          <Icon name="lucide:plus" :size="15" />
+          Save URL
+        </UiButton>
+      </template>
+    </PageHeading>
 
     <TypeFilterChips />
 
     <div class="flex flex-col gap-6 px-7 pb-6 max-md:px-4 max-md:pb-4">
-      <div v-if="queryIsPending" class="flex items-center justify-center rounded-md border border-border bg-surface px-6 py-12 text-sm text-fg-tertiary">
-        <Icon name="lucide:loader-circle" :size="16" class="mr-2 animate-spin" />
-        Loading your library…
-      </div>
+      <LibraryPageSkeleton v-if="queryIsPending" :view="library.view" />
 
       <template v-else-if="visible.length">
         <ItemList v-if="library.view === 'list'" :items="visible" />

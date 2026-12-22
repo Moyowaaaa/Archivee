@@ -2,6 +2,7 @@
 import AppTopbar from '~/components/layout/AppTopbar.vue'
 import UiButton from '~/components/ui/UiButton.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
+import TrashPageSkeleton from '~/components/skeleton/TrashPageSkeleton.vue'
 import { api } from '~/lib/api'
 import type { Item } from '~/types/library'
 
@@ -48,10 +49,7 @@ onMounted(() => { void loadTrash() })
         Items stay here until you restore them or delete them forever.
       </p>
 
-      <div v-if="loading" class="flex items-center justify-center rounded-md border border-border bg-surface px-6 py-12 text-sm text-fg-tertiary">
-        <Icon name="lucide:loader-circle" :size="16" class="mr-2 animate-spin" />
-        Loading trash…
-      </div>
+      <TrashPageSkeleton v-if="loading" />
 
       <p v-else-if="error" class="rounded-sm border border-danger bg-danger-bg px-4 py-3 text-xs-md text-danger" role="alert">
         {{ error }}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppTopbar from '~/components/layout/AppTopbar.vue'
 import ItemList from '~/components/items/ItemList.vue'
+import FavouritesSkeleton from '~/components/skeleton/FavouritesSkeleton.vue'
 
 useHead({ title: 'Favourites' })
 const library = useLibraryStore()
@@ -10,6 +11,7 @@ const favouriteQuery = useSavedItemsQuery(computed(() => ({
   sort: apiSort(library.sort)
 })))
 
+const favouritesPending = favouriteQuery.isPending
 const favourites = computed(() => favouriteQuery.data.value?.pages.flatMap(page => page.data.map(mapApiItem)) ?? [])
 const collectionSpread = computed(
   () => new Set(favourites.value.flatMap(i => i.collectionIds ?? (i.collectionId ? [i.collectionId] : []))).size
@@ -25,7 +27,9 @@ const collectionSpread = computed(
         Your starred shelf — {{ favourites.length }} favourites across {{ collectionSpread }} collections.
       </p>
 
-      <ItemList v-if="favourites.length && library.view === 'list'" :items="favourites" />
+      <FavouritesSkeleton v-if="favouritesPending" :view="library.view" />
+
+      <ItemList v-else-if="favourites.length && library.view === 'list'" :items="favourites" />
 
       <div
         v-else-if="favourites.length"
@@ -43,7 +47,7 @@ const collectionSpread = computed(
             </span>
             <Icon name="lucide:star" :size="15" class="fill-accent text-accent" />
           </div>
-          <span class="text-base-md font-semibold text-fg">{{ item.title }}</span>
+          <span class="line-wrap text-base-md font-semibold text-fg">{{ item.title }}</span>
           <span class="text-xs text-fg-tertiary">
             {{ item.siteName }} · Saved {{ formatRelative(item.savedAt) }}
           </span>
@@ -62,7 +66,7 @@ const collectionSpread = computed(
       </UiButton>
 
       <UiEmptyState
-        v-if="!favourites.length"
+        v-if="!favouritesPending && !favourites.length"
         icon="lucide:star"
         title="No favourites yet."
         description="Star an item from any list or the reader and it lands here."

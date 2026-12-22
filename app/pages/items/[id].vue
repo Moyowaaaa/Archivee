@@ -1,47 +1,88 @@
 <script setup lang="ts">
 import AppTopbar from '~/components/layout/AppTopbar.vue'
+import UiEmptyState from '~/components/ui/UiEmptyState.vue'
+import ReaderPageSkeleton from '~/components/skeleton/ReaderPageSkeleton.vue'
+import { useToastStore } from '~/stores/toast'
 
 definePageMeta({ middleware: 'not-found' })
 
 const route = useRoute()
 const library = useLibraryStore()
+const itemId = computed(() => String(route.params.id))
+const itemQuery = useSavedItemQuery(itemId)
+const contentQuery = useSavedItemContentQuery(itemId)
 
 // The `not-found` middleware guarantees this resolves before the page renders.
-const item = computed(() => library.items.find(i => i.id === route.params.id)!)
+const item = computed(() => {
+  const queried = itemQuery.data.value ? mapApiItem(itemQuery.data.value) : library.items.find(i => i.id === itemId.value)
+  if (!queried) return undefined
+  const content = contentQuery.data.value?.content
+  return content ? { ...queried, readerContent: content } : queried
+})
+const itemPending = computed(() => !item.value && itemQuery.isPending.value)
+const contentPending = computed(() => Boolean(item.value) && contentQuery.isPending.value && !contentQuery.data.value)
 
-useHead({ title: () => item.value.title })
+useHead({ title: () => item.value?.title ?? '' })
 
 const { progress } = useReadingProgress()
 
-const collection = computed(() => library.collectionById(item.value.collectionId ?? ''))
+const expanded = ref(false)
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && expanded.value) expanded.value = false
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  document.body.style.overflow = ''
+})
+
+watch(expanded, (isOpen) => {
+  if (!import.meta.client) return
+  document.body.style.overflow = isOpen ? 'hidden' : ''
+})
+
+const collection = computed(() => library.collectionById(item.value?.collectionId ?? ''))
 const published = computed(() =>
-  item.value.publishedAt
+  item.value?.publishedAt
     ? new Date(item.value.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : null
 )
 
 const paragraphs = computed(() => {
+  if (!item.value) return []
   if (item.value.readerContent) return item.value.readerContent.split(/\n{2,}/).filter(Boolean)
   return [item.value.excerpt].filter(Boolean) as string[]
 })
 
 let extractionTimer: ReturnType<typeof setInterval> | undefined
+let lastExtractionStatus: string | undefined
 
 onMounted(async () => {
   try {
-    await library.refreshItem(item.value.id)
-    if (item.value.extractionStatus === 'PENDING' || item.value.extractionStatus === 'EXTRACTING') {
-      extractionTimer = setInterval(async () => {
-        try {
-          const refreshed = await library.refreshItem(item.value.id)
-          if (refreshed.extractionStatus !== 'PENDING' && refreshed.extractionStatus !== 'EXTRACTING') {
-            if (extractionTimer) clearInterval(extractionTimer)
-            extractionTimer = undefined
-          }
-        } catch { /* keep the current item visible while the API is unavailable */ }
-      }, 1500)
-    }
+    await library.refreshItem(item.value?.id ?? '')
+    await library.refreshContent(item.value?.id ?? '')
+    if (item.value?.thumbnailUrl || item.value?.kind === 'image' || item.value?.kind === 'pdf') await library.refreshAsset(item.value.id)
   } catch { /* the page already has the item loaded from the library */ }
+  lastExtractionStatus = item.value?.extractionStatus
+  if (item.value?.extractionStatus === 'PENDING' || item.value?.extractionStatus === 'EXTRACTING') {
+    extractionTimer = setInterval(async () => {
+      try {
+        const refreshed = await library.refreshItem(item.value?.id ?? '')
+        const status = refreshed.extractionStatus
+        if (status !== lastExtractionStatus) {
+          lastExtractionStatus = status
+          if (status === 'COMPLETED') useToastStore().push('Extraction complete', 'success')
+          else if (status === 'FAILED') useToastStore().push(refreshed.extractionError || 'Extraction failed', 'error')
+        }
+        if (status !== 'PENDING' && status !== 'EXTRACTING') {
+          if (extractionTimer) clearInterval(extractionTimer)
+          extractionTimer = undefined
+        }
+      } catch { /* keep the current item visible while the API is unavailable */ }
+    }, 1500)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -53,8 +94,9 @@ async function handleDeleted() {
 }
 
 async function deleteItem() {
-  if (import.meta.client && !window.confirm('Delete this saved item permanently?')) return
-  if (await library.removeItem(item.value.id)) await navigateTo('/')
+  if (!item.value) return
+  const confirmed = await useConfirmDialogStore().askTrash(item.value)
+  if (confirmed) await navigateTo('/')
 }
 </script>
 
@@ -67,31 +109,44 @@ async function deleteItem() {
 
     <AppTopbar :title="collection?.title ?? 'All Items'" :count="undefined" />
 
-    <div class="flex flex-col gap-[18px] px-7 pb-7 pt-1 max-md:px-4">
-      <NuxtLink to="/" class="flex items-center gap-1.5 text-sm text-fg-secondary hover:text-fg">
+    <ReaderPageSkeleton v-if="itemPending" />
+
+    <div v-else-if="item" class="flex flex-col gap-[18px] px-7 pb-7 pt-1 max-md:px-4">
+      <NuxtLink to="/" class="pressable flex items-center gap-1.5 text-sm text-fg-secondary transition-colors duration-150 ease-out hover:text-fg">
         <Icon name="lucide:arrow-left" :size="14" />
         All Items · {{ item.siteName }}
       </NuxtLink>
 
       <div class="flex gap-5 max-lg:flex-col">
         <!-- Article -->
-        <article class="flex min-w-0 flex-1 flex-col gap-3.5 rounded-lg border border-border bg-surface p-[30px] max-md:p-5">
-          <span class="text-2xs-plus font-bold uppercase tracking-[1.2px] text-accent-text">
-            {{ item.siteName }} · {{ item.kind }}
-          </span>
-          <h1 class="font-serif text-9xl font-semibold leading-[1.15] text-fg max-md:text-7xl">
+        <article
+          :class="[
+            'flex min-w-0 flex-1 flex-col gap-3.5 rounded-lg border border-border bg-surface p-[30px] max-md:p-5',
+            expanded ? 'fixed inset-0 z-50 overflow-y-auto rounded-none border-0 max-md:p-6' : ''
+          ]"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-2xs-plus font-bold uppercase tracking-[1.2px] text-accent-text">
+              {{ item.siteName }}
+            </span>
+            <UiIconButton
+              :icon="expanded ? 'lucide:minimize-2' : 'lucide:maximize-2'"
+              :label="expanded ? 'Exit full screen' : 'Read full screen'"
+              @click="expanded = !expanded"
+            />
+          </div>
+          <h1 class="line-wrap max-w-full font-serif text-9xl font-semibold leading-[1.15] text-fg max-md:text-7xl">
             {{ item.title }}
           </h1>
           <p class="text-xs-md text-fg-tertiary">
             <template v-if="item.author">{{ item.author }} · </template>
             <template v-if="published">{{ published }} · </template>
-            <template v-if="item.readMinutes">{{ item.readMinutes }} min read · </template>
             Saved {{ formatRelative(item.savedAt) }}
           </p>
 
           <img
-            v-if="item.thumbnailUrl"
-            :src="item.thumbnailUrl"
+            v-if="item.assetUrl || item.thumbnailUrl"
+            :src="item.assetUrl || item.thumbnailUrl"
             :alt="`${item.title} preview`"
             class="max-h-[520px] w-full rounded-md bg-sidebar object-contain"
             loading="eager"
@@ -99,12 +154,20 @@ async function deleteItem() {
 
           <iframe
             v-else-if="item.kind === 'pdf'"
-            :src="item.url"
+            :src="item.assetUrl || item.url"
             :title="`${item.title} document preview`"
             class="h-[620px] w-full rounded-md border border-border"
           />
 
-          <div v-if="paragraphs.length" class="flex flex-col gap-4">
+          <div v-if="contentPending" class="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading archived text">
+            <span class="sr-only">Loading archived text</span>
+            <UiSkeleton class="h-3.5 w-full rounded-sm" />
+            <UiSkeleton class="h-3.5 w-full rounded-sm" />
+            <UiSkeleton class="h-3.5 w-[90%] rounded-sm" />
+            <UiSkeleton class="h-3.5 w-[96%] rounded-sm" />
+            <UiSkeleton class="h-3.5 w-[74%] rounded-sm" />
+          </div>
+          <div v-else-if="paragraphs.length" class="flex flex-col gap-4">
             <p
               v-for="(paragraph, i) in paragraphs"
               :key="i"
@@ -126,7 +189,7 @@ async function deleteItem() {
               size="md"
               block
               class="gap-1.5 py-2.5 text-sm"
-              @click="library.toggleFavourite(item.id)"
+              @click="library.toggleFavourite(item.id, item.favourite)"
             >
               <Icon name="lucide:star" :size="15" :class="item.favourite ? 'fill-accent-text text-accent-text' : ''" />
               {{ item.favourite ? 'Saved' : 'Favourite' }}
@@ -158,18 +221,18 @@ async function deleteItem() {
             :href="item.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex items-center gap-2 rounded-sm bg-solid px-3.5 py-[11px] text-sm font-semibold text-on-solid transition-opacity hover:opacity-90"
+            class="pressable flex items-center justify-center gap-2 rounded-sm bg-solid px-3.5 py-[11px] text-sm font-semibold text-on-solid transition-opacity duration-150 ease-out hover:opacity-90"
           >
             View original ↗
           </a>
 
           <button
             type="button"
-            class="flex items-center justify-center gap-2 rounded-sm border border-danger/30 px-3.5 py-[11px] text-sm font-semibold text-danger transition-colors hover:bg-danger-bg"
+            class="pressable flex items-center justify-center gap-2 rounded-sm border border-danger/30 px-3.5 py-[11px] text-sm font-semibold text-danger transition-colors duration-150 ease-out hover:bg-danger-bg"
             @click="deleteItem"
           >
             <Icon name="lucide:trash-2" :size="14" />
-            Delete saved item
+            Move to trash
           </button>
 
           <div v-if="item.archived" class="flex gap-2 rounded-sm bg-success-bg p-3">
@@ -189,5 +252,11 @@ async function deleteItem() {
         </aside>
       </div>
     </div>
+    <UiEmptyState
+      v-else
+      icon="lucide:search"
+      title="Item not found"
+      description="It may have been deleted."
+    />
   </div>
 </template>
