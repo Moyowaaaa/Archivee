@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import AppTopbar from '~/components/layout/AppTopbar.vue'
+import ItemList from '~/components/items/ItemList.vue'
 
 useHead({ title: 'Favourites' })
 const library = useLibraryStore()
-onMounted(() => { void library.fetchItems({ reset: true, favourite: true }).catch(() => {}) })
-onBeforeUnmount(() => { void library.fetchItems({ reset: true }).catch(() => {}) })
+const favouriteQuery = useSavedItemsQuery(computed(() => ({
+  limit: 50,
+  isFavorite: true,
+  sort: apiSort(library.sort)
+})))
 
-const favourites = computed(() => library.items.filter(i => i.favourite))
+const favourites = computed(() => favouriteQuery.data.value?.pages.flatMap(page => page.data.map(mapApiItem)) ?? [])
 const collectionSpread = computed(
   () => new Set(favourites.value.flatMap(i => i.collectionIds ?? (i.collectionId ? [i.collectionId] : []))).size
 )
@@ -21,12 +25,11 @@ const collectionSpread = computed(
         Your starred shelf — {{ favourites.length }} favourites across {{ collectionSpread }} collections.
       </p>
 
+      <ItemList v-if="favourites.length && library.view === 'list'" :items="favourites" />
+
       <div
-        :class="
-          library.view === 'grid'
-            ? 'grid grid-cols-2 gap-3.5 max-md:grid-cols-1'
-            : 'flex flex-col gap-2'
-        "
+        v-else-if="favourites.length"
+        class="grid grid-cols-2 gap-3.5 max-md:grid-cols-1"
       >
         <NuxtLink
           v-for="item in favourites"
@@ -42,11 +45,21 @@ const collectionSpread = computed(
           </div>
           <span class="text-base-md font-semibold text-fg">{{ item.title }}</span>
           <span class="text-xs text-fg-tertiary">
-            {{ item.siteName }} · {{ item.kind }}<template v-if="item.readMinutes"> · {{ item.readMinutes }} min read</template>
-            · Saved {{ formatRelative(item.savedAt) }}
+            {{ item.siteName }} · Saved {{ formatRelative(item.savedAt) }}
           </span>
         </NuxtLink>
       </div>
+
+      <UiButton
+        v-if="favouriteQuery.hasNextPage.value"
+        variant="outline"
+        size="md"
+        class="self-center"
+        :disabled="favouriteQuery.isFetchingNextPage.value"
+        @click="favouriteQuery.fetchNextPage()"
+      >
+        {{ favouriteQuery.isFetchingNextPage.value ? 'Loading…' : 'Load more' }}
+      </UiButton>
 
       <UiEmptyState
         v-if="!favourites.length"

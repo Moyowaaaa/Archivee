@@ -9,21 +9,34 @@ import ItemList from '~/components/items/ItemList.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
 import UiButton from '~/components/ui/UiButton.vue'
 
-useHead({ title: 'All Items' })
-
 const library = useLibraryStore()
 const route = useRoute()
+const weekOnly = computed(() => route.query.range === 'week')
+
+useHead({ title: () => weekOnly.value ? 'Recently saved' : 'All Items' })
+
+const itemFilters = computed(() => ({
+  limit: 50,
+  sort: apiSort(library.sort),
+  contentType: apiContentType(library.typeFilter),
+  tagId: library.activeTag ? library.tagByName(library.activeTag)?.id : undefined,
+  createdFrom: weekOnly.value ? weekAgoIso() : undefined
+}))
+const itemsQuery = useSavedItemsQuery(itemFilters)
+const queryData = itemsQuery.data
+const queryIsPending = itemsQuery.isPending
+const queryHasNextPage = itemsQuery.hasNextPage
+const queryIsFetchingNextPage = itemsQuery.isFetchingNextPage
 
 watch(
   () => route.query.tag,
   (tag) => {
     library.activeTag = typeof tag === 'string' ? tag : null
-    void library.fetchItems({ reset: true }).catch(() => {})
   },
   { immediate: true }
 )
 
-const visible = computed(() => library.filtered())
+const visible = computed(() => queryData.value?.pages.flatMap(page => page.data.map(mapApiItem)) ?? [])
 const featured = computed(() => visible.value[0] ?? null)
 const rest = computed(() => visible.value.slice(1))
 const topRow = computed(() => rest.value.slice(0, 3))
@@ -32,54 +45,64 @@ const moreItems = computed(() => rest.value.slice(3))
 const auth = useAuthStore()
 const eyebrow = computed(() => `${formatLongDate()} · ${formatGreeting()}, ${auth.user?.firstName || 'there'}`)
 const sub = computed(
-  () => `${library.recentCount} items saved this week · ${library.unreadCount} articles waiting to be read`
+  () => weekOnly.value
+    ? `${visible.value.length} items saved this week`
+    : `${library.recentCount} items saved this week · ${library.unreadCount} articles waiting to be read`
 )
 </script>
 
 <template>
   <div>
-    <AppTopbar title="All Items" :count="library.totalCount" show-view-toggle show-sort />
+    <AppTopbar :title="weekOnly ? 'Recently saved' : 'All Items'" :count="visible.length" show-view-toggle show-sort />
 
-    <PageHeading :eyebrow="eyebrow" headline="Everything worth remembering, in one place." :sub="sub" />
+    <PageHeading
+      :eyebrow="eyebrow"
+      :headline="weekOnly ? 'What you saved in the last seven days.' : 'Everything worth remembering, in one place.'"
+      :sub="sub"
+    />
 
     <TypeFilterChips />
 
-    <div class="flex flex-col gap-[18px] px-7 pb-7 pt-1 max-md:px-4 max-md:pb-4">
-      <div v-if="library.loading && !library.items.length" class="flex items-center justify-center rounded-md border border-border bg-surface px-6 py-12 text-sm text-fg-tertiary">
+    <div class="flex flex-col gap-6 px-7 pb-6 max-md:px-4 max-md:pb-4">
+      <div v-if="queryIsPending" class="flex items-center justify-center rounded-md border border-border bg-surface px-6 py-12 text-sm text-fg-tertiary">
         <Icon name="lucide:loader-circle" :size="16" class="mr-2 animate-spin" />
         Loading your library…
       </div>
 
-      <template v-else-if="featured">
-        <SectionHeader title="Recently saved" class="max-md:hidden">
-          <template #action>
-            <NuxtLink to="/search" class="pressable flex items-center gap-1 text-sm font-medium text-accent-text">
-              View all
-              <Icon name="lucide:arrow-right" :size="14" />
-            </NuxtLink>
-          </template>
-        </SectionHeader>
+      <template v-else-if="visible.length">
+        <ItemList v-if="library.view === 'list'" :items="visible" />
 
-        <div class="stagger-item">
-<ItemCardFeatured :item="featured" />
-</div>
+        <template v-else>
+          <SectionHeader title="Recently saved" class="max-md:hidden">
+            <template #action>
+              <NuxtLink to="/search" class="pressable flex items-center gap-1 text-sm font-medium text-accent-text">
+                View all
+                <Icon name="lucide:arrow-right" :size="14" />
+              </NuxtLink>
+            </template>
+          </SectionHeader>
 
-        <div :class="library.view === 'grid' ? 'grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-md:grid-cols-1' : 'flex flex-col gap-3'">
-          <ItemCard v-for="item in topRow" :key="item.id" :item="item" class="stagger-item" />
-        </div>
+          <div v-if="featured" class="stagger-item">
+            <ItemCardFeatured :item="featured" />
+          </div>
 
-        <ItemList v-if="moreItems.length" :items="moreItems" />
+          <div class="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-md:grid-cols-1">
+            <ItemCard v-for="item in topRow" :key="item.id" :item="item" class="stagger-item" />
+          </div>
 
-        <UiButton v-if="library.hasMore" variant="outline" size="md" class="self-center" @click="library.loadMore()">
-          Load more
+          <ItemList v-if="moreItems.length" :items="moreItems" />
+        </template>
+
+        <UiButton v-if="queryHasNextPage" variant="outline" size="md" class="self-center" :disabled="queryIsFetchingNextPage" @click="itemsQuery.fetchNextPage()">
+          {{ queryIsFetchingNextPage ? 'Loading…' : 'Load more' }}
         </UiButton>
       </template>
 
       <UiEmptyState
         v-else
         icon="lucide:library"
-        title="Nothing here yet — a clean shelf."
-        description="Save a link and it will land here, sorted by when you found it."
+        :title="weekOnly ? 'Nothing saved this week.' : 'Nothing here yet — a clean shelf.'"
+        :description="weekOnly ? 'New saves from the last seven days will land here.' : 'Save a link and it will land here, sorted by when you found it.'"
       >
         <UiButton variant="accent" size="md" class="mt-2" @click="useSaveDialogStore().show()">
           Save your first link

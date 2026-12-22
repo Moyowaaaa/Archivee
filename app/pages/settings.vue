@@ -63,11 +63,13 @@ const themeModel = computed({
         </div>
       </div>
 
-      <UiEmptyState
-        icon="lucide:inbox"
-        title="Trash is coming next."
-        description="Items are currently deleted permanently by the API. Soft-delete and restore will arrive in the next stage."
-      />
+      <div class="flex items-center justify-between rounded-md border border-border bg-surface px-[18px] py-[16px]">
+        <div class="flex flex-col gap-0.5">
+          <span class="text-sm-md font-medium text-fg">Trash</span>
+          <span class="text-xs text-fg-tertiary">Restore items, or delete them forever.</span>
+        </div>
+        <UiButton variant="outline" size="sm" @click="navigateTo('/trash')">Open trash</UiButton>
+      </div>
       <UiButton variant="outline" size="md" class="self-start" @click="auth.logout().then(() => navigateTo('/signin'))">
         Sign out
       </UiButton>

@@ -2,6 +2,7 @@
 import AppTopbar from '~/components/layout/AppTopbar.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
 import UiButton from '~/components/ui/UiButton.vue'
+import type { MediaKind } from '~/types/library'
 
 useHead({ title: 'Search' })
 
@@ -10,11 +11,44 @@ const library = useLibraryStore()
 const route = useRoute()
 const inputEl = ref<HTMLInputElement | null>(null)
 
+const searchFilters = computed(() => ({
+  q: search.query.trim() || undefined,
+  collectionId: search.collectionId ?? undefined,
+  contentType: search.activeTypes[0] ? apiContentType(search.activeTypes[0]) : undefined,
+  limit: 50,
+  sort: search.sort === 'recent' ? 'oldest' : 'newest'
+}))
+
+const typeCycle: Array<MediaKind | null> = [null, 'article', 'video', 'thread', 'image', 'pdf']
+
+function cycleType() {
+  const current = search.activeTypes[0] ?? null
+  const next = typeCycle[(typeCycle.indexOf(current) + 1) % typeCycle.length]
+  search.activeTypes = next ? [next] : []
+}
+
+function cycleCollection() {
+  const ids = [null, ...library.collections.map(collection => collection.id)]
+  const next = ids[(ids.indexOf(search.collectionId) + 1) % ids.length] ?? null
+  search.collectionId = next
+}
+
+function cycleSort() {
+  search.sort = search.sort === 'recent' ? 'relevance' : 'recent'
+}
+const searchQuery = useSavedItemsQuery(searchFilters, computed(() => Boolean(search.query.trim())))
+const searchResults = computed(() => searchQuery.data.value?.pages.flatMap(page => page.data.map(mapApiItem)) ?? [])
+const bestMatch = computed(() => searchResults.value[0] ?? null)
+const otherResults = computed(() => searchResults.value.slice(1))
+const searchIsLoading = searchQuery.isFetching
+const searchIsFetchingNextPage = searchQuery.isFetchingNextPage
+const searchError = computed(() => searchQuery.error.value instanceof Error ? searchQuery.error.value.message : '')
+const searchHasMore = searchQuery.hasNextPage
+
 if (typeof route.query.q === 'string') search.query = route.query.q
 watch(() => route.query.q, (q) => {
   if (typeof q === 'string' && q !== search.query) search.query = q
 })
-watch(() => search.query, () => { void search.run({ reset: true }) }, { immediate: true })
 
 const collectionName = computed(() =>
   search.collectionId ? library.collectionById(search.collectionId)?.title : null
@@ -41,7 +75,7 @@ onMounted(() => inputEl.value?.focus())
           ref="inputEl"
           v-model="search.query"
           type="search"
-          placeholder="Search titles, notes & full text"
+          placeholder="Search titles, descriptions, sites, and URLs"
           class="w-full bg-transparent text-md text-fg placeholder:text-fg-tertiary focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         >
         <button
@@ -57,34 +91,40 @@ onMounted(() => inputEl.value?.focus())
 
       <!-- Active filters -->
       <div v-if="search.query" class="flex flex-wrap items-center gap-2">
-        <UiChip v-if="typeLabel" tone="accent" size="lg">{{ typeLabel }} ×</UiChip>
-        <UiChip v-if="collectionName" tone="outline" size="lg">In: {{ collectionName }} +</UiChip>
-        <UiChip tone="outline" size="lg">Sort: Most relevant +</UiChip>
+        <button type="button" @click="cycleType">
+          <UiChip :tone="typeLabel ? 'accent' : 'outline'" size="lg">{{ typeLabel ? `${typeLabel} ×` : 'Any type +' }}</UiChip>
+        </button>
+        <button type="button" @click="cycleCollection">
+          <UiChip :tone="collectionName ? 'accent' : 'outline'" size="lg">{{ collectionName ? `In: ${collectionName} ×` : 'Any collection +' }}</UiChip>
+        </button>
+        <button type="button" @click="cycleSort">
+          <UiChip tone="outline" size="lg">Sort: {{ search.sort === 'recent' ? 'Oldest' : 'Newest' }} +</UiChip>
+        </button>
       </div>
 
       <p v-if="search.query" class="text-xs-md text-fg-tertiary">
-        {{ search.results.length }} results · searched titles, notes & full text
+        {{ searchResults.length }} results · searched titles, descriptions, sites, and URLs
       </p>
-      <p v-if="search.isSearching" class="text-xs text-fg-tertiary">Searching…</p>
-      <p v-if="search.error" class="rounded-sm border border-danger bg-danger-bg px-4 py-3 text-xs-md text-danger" role="alert">
-        {{ search.error }}
+      <p v-if="searchIsLoading" class="text-xs text-fg-tertiary">Searching…</p>
+      <p v-if="searchError" class="rounded-sm border border-danger bg-danger-bg px-4 py-3 text-xs-md text-danger" role="alert">
+        {{ searchError }}
       </p>
 
       <!-- Results -->
-      <div v-if="search.bestMatch" class="grid grid-cols-2 gap-3.5 max-md:grid-cols-1">
+      <div v-if="bestMatch" class="grid grid-cols-2 gap-3.5 max-md:grid-cols-1">
         <div class="flex flex-col gap-2 rounded-md border-[1.5px] border-accent bg-surface p-5">
           <span class="text-2xs-plus font-bold uppercase tracking-[1px] text-accent-text">Best match</span>
-          <NuxtLink :to="`/items/${search.bestMatch.id}`" class="text-lg font-semibold text-fg hover:underline">
-            {{ search.bestMatch.title }}
+          <NuxtLink :to="`/items/${bestMatch.id}`" class="text-lg font-semibold text-fg hover:underline">
+            {{ bestMatch.title }}
           </NuxtLink>
           <p class="text-sm text-fg-secondary">
-            Matches in title + 3 highlights — “{{ search.bestMatch.excerpt?.slice(0, 90) }}…”
+            {{ bestMatch.excerpt || bestMatch.siteName }}
           </p>
         </div>
 
-        <div v-if="search.otherResults.length" class="overflow-hidden rounded-md border border-border bg-surface">
+        <div v-if="otherResults.length" class="overflow-hidden rounded-md border border-border bg-surface">
           <div
-            v-for="(item, i) in search.otherResults"
+            v-for="(item, i) in otherResults"
             :key="item.id"
             :class="i > 0 ? 'border-t border-border-soft' : ''"
           >
@@ -99,10 +139,10 @@ onMounted(() => inputEl.value?.focus())
       </div>
 
       <UiEmptyState
-        v-else-if="search.query && !search.isSearching && !search.error"
+        v-else-if="search.query && !searchIsLoading && !searchError"
         icon="lucide:search-x"
         title="No matches — try a broader phrase."
-        description="Search covers titles, notes, tags, and archived full text."
+        description="Search covers titles, descriptions, sites, and URLs."
       />
 
       <UiEmptyState
@@ -112,7 +152,7 @@ onMounted(() => inputEl.value?.focus())
         description="Start typing — results update as you go."
       />
 
-      <UiButton v-if="search.hasMore" variant="outline" size="md" class="self-center" @click="search.loadMore()">
+      <UiButton v-if="searchHasMore" variant="outline" size="md" class="self-center" :disabled="searchIsFetchingNextPage" @click="searchQuery.fetchNextPage()">
         Load more results
       </UiButton>
     </div>
