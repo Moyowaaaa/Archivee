@@ -5,7 +5,7 @@ const props = defineProps<{ item: Item }>()
 const library = useLibraryStore()
 
 const domain = computed(() => props.item.siteName)
-const typeLabel = computed(() => `Article · ${props.item.readMinutes ?? 5} min read`)
+const typeLabel = computed(() => props.item.kind === 'article' ? '' : props.item.kind)
 const published = computed(() =>
   props.item.publishedAt
     ? new Date(props.item.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -24,7 +24,7 @@ const starKey = computed(() => `${props.item.id}-${props.item.favourite ? 'on' :
     <div class="flex items-center gap-2">
       <UiFaviconTile :domain="domain" :size="22" />
       <span class="text-sm font-medium text-fg-secondary">{{ domain }}</span>
-      <UiChip tone="accent" size="sm" class="px-2 py-[3px]">{{ typeLabel }}</UiChip>
+      <UiChip v-if="typeLabel" tone="accent" size="sm" class="px-2 py-[3px]">{{ typeLabel }}</UiChip>
       <span v-if="published" class="ml-auto text-xs text-fg-tertiary">{{ published }}</span>
     </div>
 
@@ -59,7 +59,7 @@ const starKey = computed(() => `${props.item.id}-${props.item.favourite ? 'on' :
           :label="item.favourite ? 'Remove from favourites' : 'Add to favourites'"
           :active="item.favourite"
           :class="cn('star-pulse', item.favourite ? 'text-accent' : '')"
-          @click="library.toggleFavourite(item.id)"
+          @click="library.toggleFavourite(item.id, item.favourite)"
         />
         <ItemActions :item="item" />
       </div>

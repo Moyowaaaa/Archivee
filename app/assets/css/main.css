@@ -382,3 +382,50 @@ backdrop-filter: blur(8px);
 .sidebar-shell.is-collapsed .rail-label { transform: none; }
 .rail-tip { transform: translateY(-50%); }
 }
+
+/* ---------- Toasts ---------- */
+.toast-host {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 48px));
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 16px 40px -16px rgb(28 27 26 / 0.28);
+  padding: 10px 12px;
+  font-size: var(--text-sm);
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.toast.toast-leaving {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@starting-style {
+  .toast {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast-message {
+  flex: 1;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast.toast-leaving {
+    transition: none;
+  }
+}

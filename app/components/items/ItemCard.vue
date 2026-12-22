@@ -14,7 +14,7 @@ const typeLabel = computed(() => {
     case 'image':
       return 'Image'
     default:
-      return `Article · ${props.item.readMinutes ?? 5} min`
+      return ''
   }
 })
 
@@ -99,14 +99,14 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
         <div class="flex items-center gap-2">
           <UiFaviconTile :domain="item.siteName" :size="20" />
           <span class="text-xs text-fg-secondary">{{ item.siteName }}</span>
-          <UiChip :tone="item.kind === 'pdf' ? 'tag' : 'accent'" size="sm" class="px-2 py-[3px]">
+          <UiChip v-if="typeLabel" :tone="item.kind === 'pdf' ? 'tag' : 'accent'" size="sm" class="px-2 py-[3px]">
             {{ typeLabel }}
           </UiChip>
         </div>
         <NuxtLink :to="`/items/${item.id}`" class="title-link text-md font-semibold text-fg hover:underline">
           {{ item.title }}
         </NuxtLink>
-        <p class="line-clamp-3 text-sm text-fg-secondary">{{ item.excerpt }}</p>
+        <p class="line-clamp-3 whitespace-pre-line text-sm text-fg-secondary">{{ item.excerpt }}</p>
       </div>
     </template>
   </article>

@@ -10,7 +10,6 @@ const sub = computed(() => {
   if (props.item.kind === 'pdf') parts.push('PDF')
   else if (props.item.kind === 'video') parts.push(props.item.duration ?? '')
   else if (props.item.kind === 'thread') parts.push(`${props.item.postCount ?? 0} posts`)
-  else if (props.item.readMinutes) parts.push(`${props.item.readMinutes} min read`)
   else parts.push('Saved ' + formatRelative(props.item.savedAt))
   return parts.filter(Boolean).join(' · ')
 })
@@ -30,7 +29,7 @@ const sub = computed(() => {
       :label="item.favourite ? 'Remove from favourites' : 'Add to favourites'"
       :active="item.favourite"
       :class="cn('max-md:hidden', item.favourite ? 'text-accent' : '')"
-      @click="library.toggleFavourite(item.id)"
+      @click="library.toggleFavourite(item.id, item.favourite)"
     />
     <ItemActions :item="item" />
   </div>
