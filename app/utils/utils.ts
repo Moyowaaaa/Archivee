@@ -10,6 +10,19 @@ export function formatCount(n: number) {
   return n.toLocaleString('en-US')
 }
 
+export function apiSort(sort: string) {
+  return sort === 'oldest' ? 'oldest' : sort === 'title' ? 'title' : 'newest'
+}
+
+export function apiContentType(kind: string) {
+  if (kind === 'all') return undefined
+  return ({ article: 'ARTICLE', video: 'VIDEO', thread: 'SOCIAL_POST', image: 'IMAGE', pdf: 'DOCUMENT' } as Record<string, string>)[kind]
+}
+
+export function weekAgoIso() {
+  return new Date(Date.now() - 7 * 86_400_000).toISOString()
+}
+
 export function domainFromUrl(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
@@ -70,4 +83,22 @@ export function formatLongDate(now = new Date()) {
 
 export function formatShortDate(now = new Date()) {
   return now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
+/** Decode common HTML entities and normalise line endings in extracted text. */
+export function decodeHtmlEntities(value: string | undefined | null): string {
+  if (!value) return ''
+  let out = String(value)
+  const named: Record<string, string> = {
+    '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'",
+    '&nbsp;': ' ', '&rsquo;': '’', '&lsquo;': '‘', '&rdquo;': '”', '&ldquo;': '“',
+    '&mdash;': '—', '&ndash;': '–', '&hellip;': '…'
+  }
+  for (const [entity, char] of Object.entries(named)) {
+    out = out.split(entity).join(char)
+  }
+  out = out.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+  out = out.replace(/&#x([0-9a-fA-F]+);/g, (_, code) => String.fromCharCode(parseInt(code, 16)))
+  out = out.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n')
+  return out
 }

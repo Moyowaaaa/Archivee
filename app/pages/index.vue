@@ -38,6 +38,7 @@ watch(
 )
 
 const visible = computed(() => queryData.value?.pages.flatMap(page => page.data.map(mapApiItem)) ?? [])
+useExtractionPoll(visible)
 const featured = computed(() => visible.value[0] ?? null)
 const rest = computed(() => visible.value.slice(1))
 const topRow = computed(() => rest.value.slice(0, 3))
@@ -46,16 +47,21 @@ const moreItems = computed(() => rest.value.slice(3))
 const auth = useAuthStore()
 const saveDialog = useSaveDialogStore()
 const eyebrow = computed(() => `${formatLongDate()} · ${formatGreeting()}, ${auth.user?.firstName || 'there'}`)
+const filtered = computed(() => library.typeFilter !== 'all' || Boolean(library.activeTag))
+const headerCount = computed(() => {
+  if (filtered.value) return visible.value.length
+  return weekOnly.value ? library.recentCount : library.totalCount
+})
 const sub = computed(
   () => weekOnly.value
-    ? `${visible.value.length} items saved this week`
-    : `${library.recentCount} items saved this week · ${library.unreadCount} articles waiting to be read`
+    ? `${library.recentCount} items saved this week`
+    : `${library.recentCount} items saved this week · ${library.unreadCount} waiting to be read`
 )
 </script>
 
 <template>
   <div>
-    <AppTopbar :title="weekOnly ? 'Recently saved' : 'All Items'" :count="visible.length" show-view-toggle show-sort />
+    <AppTopbar :title="weekOnly ? 'Recently saved' : 'All Items'" :count="headerCount" show-view-toggle show-sort />
 
     <PageHeading
       :eyebrow="eyebrow"
@@ -110,7 +116,7 @@ const sub = computed(
         :title="weekOnly ? 'Nothing saved this week.' : 'Nothing here yet — a clean shelf.'"
         :description="weekOnly ? 'New saves from the last seven days will land here.' : 'Save a link and it will land here, sorted by when you found it.'"
       >
-        <UiButton variant="accent" size="md" class="mt-2" @click="useSaveDialogStore().show()">
+        <UiButton variant="accent" size="md" @click="useSaveDialogStore().show()">
           Save your first link
         </UiButton>
       </UiEmptyState>

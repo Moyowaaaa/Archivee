@@ -23,8 +23,12 @@ const secondaryNav = [
 ]
 
 function isActive(to: string) {
-  const path = to.split('?')[0]
-  return route.path === path
+  const [path, query] = to.split('?')
+  if (route.path !== path) return false
+  if (path !== '/') return true
+  const range = new URLSearchParams(query ?? '').get('range')
+  if (range === 'week') return route.query.range === 'week'
+  return route.query.range !== 'week'
 }
 
 function tipFor(label: string) {
@@ -151,7 +155,12 @@ function tipFor(label: string) {
 
     <div class="h-2" />
 
-    <UiSectionLabel label="Tags" class="rail-label px-1" />
+    <div class="rail-label flex items-center justify-between px-1">
+      <UiSectionLabel label="Tags" />
+      <NuxtLink to="/tags" aria-label="Manage tags" class="text-fg-tertiary hover:text-fg">
+        <Icon name="lucide:settings-2" :size="14" />
+      </NuxtLink>
+    </div>
 
     <NuxtLink
       v-for="tag in library.tags"

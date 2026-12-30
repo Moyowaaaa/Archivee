@@ -21,7 +21,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <UiDialog v-model:open="dialogOpen" title="New collection">
+  <UiDialog v-model:open="dialogOpen" :title="create.dialogTitle">
     <form class="flex flex-col gap-[18px]" @submit.prevent="onSubmit">
       <p class="text-sm text-fg-secondary">
         A shelf for things that belong together. You can rename or delete it anytime.
@@ -70,12 +70,12 @@ async function onSubmit() {
       </div>
 
       <div class="flex items-center justify-between">
-        <span class="text-xs text-fg-tertiary">You can add items right after</span>
+        <span class="text-xs text-fg-tertiary">{{ create.mode === 'edit' ? 'Saved items stay in this shelf' : 'You can add items right after' }}</span>
         <div class="flex gap-2">
           <UiButton type="button" variant="outline" size="md" @click="create.hide()">Cancel</UiButton>
           <UiButton type="submit" variant="accent" size="md" :disabled="!create.canCreate || create.submitting">
-            <Icon name="lucide:plus" :size="14" />
-            {{ create.submitting ? 'Creating…' : 'Create collection' }}
+            <Icon v-if="create.mode === 'create'" name="lucide:plus" :size="14" />
+            {{ create.submitLabel }}
           </UiButton>
         </div>
       </div>

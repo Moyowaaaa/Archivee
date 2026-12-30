@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import ItemRow from '~/components/items/ItemRow.vue'
 import type { Item } from '~/types/library'
 
-defineProps<{ items: Item[] }>()
+defineProps<{ items: Item[]; collectionId?: string }>()
 </script>
 
 <template>
@@ -11,7 +12,7 @@ defineProps<{ items: Item[] }>()
       :key="item.id"
       :class="i > 0 ? 'border-t border-border-soft' : ''"
     >
-      <ItemRow :item="item" />
+      <ItemRow :item="item" :collection-id="collectionId" />
     </div>
   </div>
 </template>

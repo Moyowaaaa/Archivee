@@ -2,6 +2,7 @@
 import AppTopbar from '~/components/layout/AppTopbar.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
 import UiButton from '~/components/ui/UiButton.vue'
+import SearchResultsSkeleton from '~/components/skeleton/SearchResultsSkeleton.vue'
 import type { MediaKind } from '~/types/library'
 
 useHead({ title: 'Search' })
@@ -16,7 +17,7 @@ const searchFilters = computed(() => ({
   collectionId: search.collectionId ?? undefined,
   contentType: search.activeTypes[0] ? apiContentType(search.activeTypes[0]) : undefined,
   limit: 50,
-  sort: search.sort === 'recent' ? 'oldest' : 'newest'
+  sort: search.sort === 'oldest' ? 'oldest' : 'newest'
 }))
 
 const typeCycle: Array<MediaKind | null> = [null, 'article', 'video', 'thread', 'image', 'pdf']
@@ -34,13 +35,14 @@ function cycleCollection() {
 }
 
 function cycleSort() {
-  search.sort = search.sort === 'recent' ? 'relevance' : 'recent'
+  search.sort = search.sort === 'oldest' ? 'newest' : 'oldest'
 }
 const searchQuery = useSavedItemsQuery(searchFilters, computed(() => Boolean(search.query.trim())))
 const searchResults = computed(() => searchQuery.data.value?.pages.flatMap(page => page.data.map(mapApiItem)) ?? [])
+useExtractionPoll(searchResults)
 const bestMatch = computed(() => searchResults.value[0] ?? null)
 const otherResults = computed(() => searchResults.value.slice(1))
-const searchIsLoading = searchQuery.isFetching
+const searchIsLoading = computed(() => Boolean(search.query.trim()) && (searchQuery.isPending.value || (searchQuery.isFetching.value && !searchResults.value.length)))
 const searchIsFetchingNextPage = searchQuery.isFetchingNextPage
 const searchError = computed(() => searchQuery.error.value instanceof Error ? searchQuery.error.value.message : '')
 const searchHasMore = searchQuery.hasNextPage
@@ -75,7 +77,7 @@ onMounted(() => inputEl.value?.focus())
           ref="inputEl"
           v-model="search.query"
           type="search"
-          placeholder="Search titles, descriptions, sites, and URLs"
+          placeholder="Search titles, descriptions, archived text, sites, and URLs"
           class="w-full bg-transparent text-md text-fg placeholder:text-fg-tertiary focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         >
         <button
@@ -98,23 +100,25 @@ onMounted(() => inputEl.value?.focus())
           <UiChip :tone="collectionName ? 'accent' : 'outline'" size="lg">{{ collectionName ? `In: ${collectionName} ×` : 'Any collection +' }}</UiChip>
         </button>
         <button type="button" @click="cycleSort">
-          <UiChip tone="outline" size="lg">Sort: {{ search.sort === 'recent' ? 'Oldest' : 'Newest' }} +</UiChip>
+          <UiChip tone="outline" size="lg">Sort: {{ search.sort === 'oldest' ? 'Oldest' : 'Newest' }}</UiChip>
         </button>
       </div>
 
-      <p v-if="search.query" class="text-xs-md text-fg-tertiary">
-        {{ searchResults.length }} results · searched titles, descriptions, sites, and URLs
+      <p v-if="search.query && !searchIsLoading" class="text-xs-md text-fg-tertiary">
+        {{ searchResults.length }} results · searched titles, descriptions, archived text, sites, and URLs
       </p>
-      <p v-if="searchIsLoading" class="text-xs text-fg-tertiary">Searching…</p>
+      <UiSkeleton v-else-if="search.query" class="h-3 w-56 rounded-sm" />
       <p v-if="searchError" class="rounded-sm border border-danger bg-danger-bg px-4 py-3 text-xs-md text-danger" role="alert">
         {{ searchError }}
       </p>
 
+      <SearchResultsSkeleton v-if="searchIsLoading" />
+
       <!-- Results -->
-      <div v-if="bestMatch" class="grid grid-cols-2 gap-3.5 max-md:grid-cols-1">
+      <div v-else-if="bestMatch" class="grid grid-cols-2 gap-3.5 max-md:grid-cols-1">
         <div class="flex flex-col gap-2 rounded-md border-[1.5px] border-accent bg-surface p-5">
           <span class="text-2xs-plus font-bold uppercase tracking-[1px] text-accent-text">Best match</span>
-          <NuxtLink :to="`/items/${bestMatch.id}`" class="text-lg font-semibold text-fg hover:underline">
+          <NuxtLink :to="`/items/${bestMatch.id}`" class="line-wrap text-lg font-semibold text-fg hover:underline">
             {{ bestMatch.title }}
           </NuxtLink>
           <p class="text-sm text-fg-secondary">
@@ -129,7 +133,7 @@ onMounted(() => inputEl.value?.focus())
             :class="i > 0 ? 'border-t border-border-soft' : ''"
           >
             <NuxtLink :to="`/items/${item.id}`" class="flex flex-col gap-0.5 px-4 py-3 hover:bg-sidebar/60">
-              <span class="text-sm-md font-medium text-fg">{{ item.title }}</span>
+              <span class="line-wrap text-sm-md font-medium text-fg">{{ item.title }}</span>
               <span class="text-xs text-fg-tertiary">
                 {{ item.siteName }} · {{ library.collectionById(item.collectionId ?? '')?.title ?? item.kind }}
               </span>
@@ -142,7 +146,7 @@ onMounted(() => inputEl.value?.focus())
         v-else-if="search.query && !searchIsLoading && !searchError"
         icon="lucide:search-x"
         title="No matches — try a broader phrase."
-        description="Search covers titles, descriptions, sites, and URLs."
+        description="Search covers titles, descriptions, archived text, sites, and URLs."
       />
 
       <UiEmptyState

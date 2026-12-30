@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import ItemActions from '~/components/items/ItemActions.vue'
+import ExtractionStatus from '~/components/items/ExtractionStatus.vue'
 import type { Item } from '~/types/library'
 
-const props = defineProps<{ item: Item }>()
+const props = defineProps<{ item: Item; collectionId?: string }>()
 
 const typeLabel = computed(() => {
   switch (props.item.kind) {
@@ -34,7 +36,7 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
 <template>
   <article class="relative hover-lift flex flex-col overflow-hidden rounded-md border border-border bg-surface">
     <div class="absolute right-3 top-3 z-10">
-      <ItemActions :item="item" />
+      <ItemActions :item="item" :collection-id="collectionId" />
     </div>
     <!-- Video -->
     <template v-if="item.kind === 'video'">
@@ -49,12 +51,13 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
           <span class="text-xs text-fg-secondary">{{ item.siteName }}</span>
           <UiChip tone="red">{{ typeLabel }}</UiChip>
         </div>
-        <NuxtLink :to="`/items/${item.id}`" class="title-link text-md font-semibold text-fg hover:underline">
+        <NuxtLink :to="`/items/${item.id}`" class="title-link line-wrap text-md font-semibold text-fg hover:underline">
           {{ item.title }}
         </NuxtLink>
         <p class="text-xs text-fg-tertiary">
           {{ item.author }} · Saved {{ formatRelative(item.savedAt) }}
         </p>
+        <ExtractionStatus :item="item" />
       </div>
     </template>
 
@@ -66,7 +69,7 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
           <span class="text-xs text-fg-secondary">{{ item.siteName }} · {{ item.author }}</span>
           <UiChip tone="blue">{{ typeLabel }}</UiChip>
         </div>
-        <NuxtLink :to="`/items/${item.id}`" class="title-link text-md font-semibold text-fg hover:underline">
+        <NuxtLink :to="`/items/${item.id}`" class="title-link line-wrap text-md font-semibold text-fg hover:underline">
           {{ item.title }}
         </NuxtLink>
         <p class="text-sm text-fg-secondary">{{ item.excerpt }}</p>
@@ -74,6 +77,7 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
           Saved {{ formatRelative(item.savedAt) }}
           <template v-if="item.tags.length"> · <span v-for="(tag, i) in item.tags" :key="tag">#{{ tag }}{{ i < item.tags.length - 1 ? ' ' : '' }}</span></template>
         </p>
+        <ExtractionStatus :item="item" />
       </div>
     </template>
 
@@ -84,12 +88,13 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
         <span class="text-2xs-plus text-[#B9B0A6]">{{ item.imageArt.specimen }}</span>
       </div>
       <div class="flex flex-col gap-1.5 p-4">
-        <NuxtLink :to="`/items/${item.id}`" class="title-link text-base font-semibold text-fg hover:underline">
+        <NuxtLink :to="`/items/${item.id}`" class="title-link line-wrap text-base font-semibold text-fg hover:underline">
           {{ item.title }}
         </NuxtLink>
         <p class="text-xs text-fg-tertiary">
           {{ item.siteName }} · Saved {{ formatRelative(item.savedAt) }}
         </p>
+        <ExtractionStatus :item="item" />
       </div>
     </template>
 
@@ -103,10 +108,11 @@ const artClass = computed(() => ART_CLASSES[props.item.imageArt?.variant ?? 5])
             {{ typeLabel }}
           </UiChip>
         </div>
-        <NuxtLink :to="`/items/${item.id}`" class="title-link text-md font-semibold text-fg hover:underline">
+        <NuxtLink :to="`/items/${item.id}`" class="title-link line-wrap text-md font-semibold text-fg hover:underline">
           {{ item.title }}
         </NuxtLink>
         <p class="line-clamp-3 whitespace-pre-line text-sm text-fg-secondary">{{ item.excerpt }}</p>
+        <ExtractionStatus :item="item" />
       </div>
     </template>
   </article>

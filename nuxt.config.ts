@@ -10,6 +10,20 @@ export default defineNuxtConfig({
   app: {
     head: {
       // lang is set by @nuxtjs/i18n — don't pin it here.
+      title: 'Archive',
+      meta: [
+        { name: 'description', content: 'Save articles, videos, threads, and PDFs. Revisit them in a calm personal library.' },
+        { name: 'theme-color', content: '#4F46E5' },
+        { name: 'application-name', content: 'Archive' },
+        { name: 'apple-mobile-web-app-title', content: 'Archive' }
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' }
+      ],
       // Resolve the stored theme before first paint to avoid a flash of the wrong colour scheme.
       script: [
         {
@@ -37,8 +51,42 @@ export default defineNuxtConfig({
     strategy: 'no_prefix'
   },
   site: {
-    url: 'https://archive.local',
-    name: 'Archive'
+    url: process.env.NUXT_SITE_URL || 'http://localhost:3000',
+    name: 'Archive',
+    description: 'Save articles, videos, threads, and PDFs. Revisit them in a calm personal library.',
+    defaultLocale: 'en'
+  },
+  seo: {
+    fallbackTitle: false
+  },
+  robots: {
+    credits: false
+  },
+  sitemap: {
+    exclude: [
+      '/',
+      '/favourites',
+      '/search',
+      '/settings',
+      '/trash',
+      '/tags',
+      '/magic-link',
+      '/collections/**',
+      '/items/**'
+    ]
+  },
+  routeRules: {
+    '/signin': { robots: 'index, follow' },
+    '/signup': { robots: 'index, follow' },
+    '/': { robots: 'noindex, nofollow' },
+    '/favourites': { robots: 'noindex, nofollow' },
+    '/search': { robots: 'noindex, nofollow' },
+    '/settings': { robots: 'noindex, nofollow' },
+    '/trash': { robots: 'noindex, nofollow' },
+    '/tags': { robots: 'noindex, nofollow' },
+    '/magic-link': { robots: 'noindex, nofollow' },
+    '/collections/**': { robots: 'noindex, nofollow' },
+    '/items/**': { robots: 'noindex, nofollow' }
   },
   runtimeConfig: {
     public: {

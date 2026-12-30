@@ -5,7 +5,7 @@ import type { Item, MediaKind } from '~/types/library'
 export const useSearchStore = defineStore('search', {
   state: () => ({
     query: '', activeTypes: [] as MediaKind[], collectionId: null as string | null,
-    sort: 'relevance' as 'relevance' | 'recent', isSearching: false, results: [] as Item[], error: '', nextCursor: null as string | null, hasMore: false
+    sort: 'newest' as 'newest' | 'oldest', isSearching: false, results: [] as Item[], error: '', nextCursor: null as string | null, hasMore: false
   }),
   getters: {
     bestMatch: state => state.results[0] ?? null,
@@ -20,7 +20,7 @@ export const useSearchStore = defineStore('search', {
         const type = this.activeTypes[0]
         const contentType = type === 'video' ? 'VIDEO' : type === 'image' ? 'IMAGE' : type === 'pdf' ? 'DOCUMENT' : type === 'thread' ? 'SOCIAL_POST' : undefined
         if (options.reset ?? true) this.nextCursor = null
-        const result = await api.savedItems.list({ q, collectionId: this.collectionId ?? undefined, contentType, limit: 50, sort: 'newest', cursor: options.reset === false ? this.nextCursor ?? undefined : undefined })
+        const result = await api.savedItems.list({ q, collectionId: this.collectionId ?? undefined, contentType, limit: 50, sort: this.sort, cursor: options.reset === false ? this.nextCursor ?? undefined : undefined })
         const library = useLibraryStore()
         const mapped = result.data.map(item => {
           const existing = library.items.find(candidate => candidate.id === item.id)

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Create your account' })
+useSeoMeta({
+  title: 'Create your account',
+  description: 'Create an Archive account and start saving articles, videos, threads, and PDFs.',
+  ogTitle: 'Create your account · Archive',
+  ogDescription: 'Create an Archive account and start saving articles, videos, threads, and PDFs.',
+  twitterTitle: 'Create your account · Archive',
+  twitterDescription: 'Create an Archive account and start saving articles, videos, threads, and PDFs.'
+})
 
 const name = ref('')
 const email = ref('')

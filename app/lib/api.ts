@@ -2,6 +2,9 @@ import type {
   ApiCollection,
   ApiErrorBody,
   ApiSavedItem,
+  ApiSavedItemContent,
+  ApiLibraryStats,
+  ApiMetadataPreview,
   ApiTag,
   ApiUser,
   AuthResponse,
@@ -94,17 +97,32 @@ export const api = {
     },
     me: () => apiRequest<ApiUser>('/auth/me')
   },
+  users: {
+    updateMe: (body: { firstName?: string; lastName?: string; defaultCollectionId?: string | null }) =>
+      apiRequest<ApiUser>('/users/me', { method: 'PATCH', body }),
+    changePassword: (body: { currentPassword: string; newPassword: string }) =>
+      apiRequest<{ ok: true }>('/users/me/change-password', { method: 'POST', body })
+  },
   savedItems: {
     list: (query: Record<string, string | number | boolean | undefined> = {}) =>
       apiRequest<Paginated<ApiSavedItem>>('/saved-items', { query }),
+    stats: () => apiRequest<ApiLibraryStats>('/saved-items/stats'),
+    preview: (url: string) => apiRequest<ApiMetadataPreview>('/saved-items/preview', { method: 'POST', body: { url } }),
+    emptyTrash: () => apiRequest<{ purged: number }>('/saved-items/trash', { method: 'DELETE' }),
+    exportLibrary: () => apiRequest<Blob>('/saved-items/export', { responseType: 'blob' }),
     get: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}`),
     create: (body: { url: string; collectionIds?: string[]; tagIds?: string[]; isFavorite?: boolean; contentType?: string }) =>
       apiRequest<ApiSavedItem>('/saved-items', { method: 'POST', body }),
     update: (id: string, body: Record<string, unknown>) =>
       apiRequest<ApiSavedItem>(`/saved-items/${id}`, { method: 'PATCH', body }),
     remove: (id: string) => apiRequest<void>(`/saved-items/${id}`, { method: 'DELETE' }),
+    trash: () => apiRequest<Paginated<ApiSavedItem>>('/saved-items/trash'),
+    restore: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/restore`, { method: 'POST' }),
+    purge: (id: string) => apiRequest<void>(`/saved-items/${id}/purge`, { method: 'DELETE' }),
     visit: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/visit`, { method: 'POST' }),
-    extract: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/extract`, { method: 'POST' })
+    extract: (id: string) => apiRequest<ApiSavedItem>(`/saved-items/${id}/extract`, { method: 'POST' }),
+    content: (id: string) => apiRequest<ApiSavedItemContent>(`/saved-items/${id}/content`),
+    asset: (id: string) => apiRequest<Blob>(`/saved-items/${id}/asset`, { responseType: 'blob' })
   },
   collections: {
     list: () => apiRequest<ApiCollection[]>('/collections'),
@@ -114,7 +132,11 @@ export const api = {
       apiRequest<ApiCollection>('/collections', { method: 'POST', body }),
     update: (id: string, body: { name?: string; description?: string; color?: string }) =>
       apiRequest<ApiCollection>(`/collections/${id}`, { method: 'PATCH', body }),
-    remove: (id: string) => apiRequest<void>(`/collections/${id}`, { method: 'DELETE' })
+    remove: (id: string) => apiRequest<void>(`/collections/${id}`, { method: 'DELETE' }),
+    addItem: (id: string, itemId: string) =>
+      apiRequest<{ ok: true }>(`/collections/${id}/items/${itemId}`, { method: 'POST' }),
+    removeItem: (id: string, itemId: string) =>
+      apiRequest<void>(`/collections/${id}/items/${itemId}`, { method: 'DELETE' })
   },
   tags: {
     list: () => apiRequest<ApiTag[]>('/tags'),

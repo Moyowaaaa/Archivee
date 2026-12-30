@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ItemActions from '~/components/items/ItemActions.vue'
+import ExtractionStatus from '~/components/items/ExtractionStatus.vue'
 import type { Item } from '~/types/library'
 
 const props = defineProps<{ item: Item }>()
@@ -31,7 +33,7 @@ const starKey = computed(() => `${props.item.id}-${props.item.favourite ? 'on' :
     <!-- Headline — the hero -->
     <NuxtLink
       :to="`/items/${item.id}`"
-      class="title-link font-serif text-8xl font-semibold leading-[1.08] tracking-tight text-fg hover:underline max-md:text-6xl max-md:leading-[1.12]"
+      class="title-link line-wrap font-serif text-8xl font-semibold leading-[1.08] tracking-tight text-fg hover:underline max-md:text-6xl max-md:leading-[1.12]"
     >
       {{ item.title }}
     </NuxtLink>
@@ -48,8 +50,9 @@ const starKey = computed(() => `${props.item.id}-${props.item.favourite ? 'on' :
 
     <!-- Footer -->
     <div class="mt-auto flex items-center justify-between pt-1 max-md:mt-0">
-      <span class="text-xs text-fg-tertiary">
-        Saved {{ formatRelative(item.savedAt) }}<template v-if="item.author"> · {{ item.author }}</template>
+      <span class="flex flex-col gap-1 text-xs text-fg-tertiary">
+        <span>Saved {{ formatRelative(item.savedAt) }}<template v-if="item.author"> · {{ item.author }}</template></span>
+        <ExtractionStatus :item="item" />
       </span>
       <div class="flex items-center gap-2 max-md:hidden">
         <UiIconButton

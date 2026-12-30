@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppTopbar from '~/components/layout/AppTopbar.vue'
+import ItemActions from '~/components/items/ItemActions.vue'
 import UiEmptyState from '~/components/ui/UiEmptyState.vue'
 import ReaderPageSkeleton from '~/components/skeleton/ReaderPageSkeleton.vue'
 import { useToastStore } from '~/stores/toast'
@@ -43,7 +44,11 @@ watch(expanded, (isOpen) => {
   document.body.style.overflow = isOpen ? 'hidden' : ''
 })
 
-const collection = computed(() => library.collectionById(item.value?.collectionId ?? ''))
+const organize = useOrganizeItemStore()
+const itemCollections = computed(() =>
+  (item.value?.collectionIds ?? []).map(id => library.collectionById(id)).filter(Boolean)
+)
+const collection = computed(() => itemCollections.value[0] ?? library.collectionById(item.value?.collectionId ?? ''))
 const published = computed(() =>
   item.value?.publishedAt
     ? new Date(item.value.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -60,6 +65,8 @@ let extractionTimer: ReturnType<typeof setInterval> | undefined
 let lastExtractionStatus: string | undefined
 
 onMounted(async () => {
+  // Opening the reader counts as reading it.
+  await library.visitItem(itemId.value)
   try {
     await library.refreshItem(item.value?.id ?? '')
     await library.refreshContent(item.value?.id ?? '')
@@ -177,7 +184,7 @@ async function deleteItem() {
             </p>
           </div>
           <div v-else class="rounded-md bg-sidebar p-4 text-sm text-fg-secondary">
-            Readable archived content is not available yet. The saved URL is ready while extraction is being built.
+            A readable copy isn't available for this page yet. The original link is still available.
           </div>
         </article>
 
@@ -198,14 +205,25 @@ async function deleteItem() {
           </div>
 
           <div class="flex flex-col gap-2.5 rounded-md border border-border bg-surface p-4">
-            <span class="text-2xs-plus font-bold uppercase tracking-[0.8px] text-fg-tertiary">Details</span>
-            <div v-if="collection" class="flex flex-col gap-0.5">
-              <span class="text-xs-plus text-fg-tertiary">Collection</span>
-              <span class="text-sm font-medium text-fg">{{ collection.title }}</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-2xs-plus font-bold uppercase tracking-[0.8px] text-fg-tertiary">Details</span>
+              <button type="button" class="text-xs font-semibold text-accent-text hover:underline" @click="organize.show(item)">
+                Organize
+              </button>
             </div>
             <div class="flex flex-col gap-0.5">
+              <span class="text-xs-plus text-fg-tertiary">Collections</span>
+              <span v-if="itemCollections.length" class="text-sm font-medium text-fg">
+                {{ itemCollections.map(entry => entry?.title).join(' · ') }}
+              </span>
+              <span v-else class="text-sm text-fg-tertiary">Inbox</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
               <span class="text-xs-plus text-fg-tertiary">Tags</span>
-              <span class="text-sm font-medium text-fg">{{ item.tags.join(' · ') }}</span>
+              <div v-if="item.tags.length" class="flex flex-wrap gap-1.5">
+                <UiTagChip v-for="tag in item.tags" :key="tag" :label="tag" />
+              </div>
+              <span v-else class="text-sm text-fg-tertiary">No tags yet</span>
             </div>
             <div v-if="item.author" class="flex flex-col gap-0.5">
               <span class="text-xs-plus text-fg-tertiary">Author</span>

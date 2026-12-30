@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import ItemActions from '~/components/items/ItemActions.vue'
+import ExtractionStatus from '~/components/items/ExtractionStatus.vue'
 import type { Item } from '~/types/library'
 
-const props = defineProps<{ item: Item }>()
+const props = defineProps<{ item: Item; collectionId?: string }>()
 const library = useLibraryStore()
 
 const sub = computed(() => {
@@ -23,6 +25,7 @@ const sub = computed(() => {
         {{ item.title }}
       </NuxtLink>
       <span class="truncate text-xs text-fg-tertiary">{{ sub }}</span>
+      <ExtractionStatus :item="item" compact />
     </div>
     <UiIconButton
       :icon="item.favourite ? 'lucide:star' : 'lucide:star'"
@@ -31,6 +34,6 @@ const sub = computed(() => {
       :class="cn('max-md:hidden', item.favourite ? 'text-accent' : '')"
       @click="library.toggleFavourite(item.id, item.favourite)"
     />
-    <ItemActions :item="item" />
+    <ItemActions :item="item" :collection-id="collectionId" />
   </div>
 </template>

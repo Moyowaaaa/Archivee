@@ -8,6 +8,15 @@ import type { Item } from '~/types/library'
 
 useHead({ title: 'Trash' })
 
+/** Matches the API's retention window. */
+const RETENTION_DAYS = 30
+
+function daysLeft(deletedAt: string) {
+  const remaining = Math.ceil((Date.parse(deletedAt) + RETENTION_DAYS * 86_400_000 - Date.now()) / 86_400_000)
+  if (remaining <= 0) return 'Deletes soon'
+  return remaining === 1 ? '1 day left' : `${remaining} days left`
+}
+
 const library = useLibraryStore()
 const confirm = useConfirmDialogStore()
 
@@ -38,6 +47,10 @@ async function purge(item: Item) {
   if (confirmed) items.value = items.value.filter(candidate => candidate.id !== item.id)
 }
 
+async function emptyTrash() {
+  if (await confirm.askEmptyTrash()) items.value = []
+}
+
 onMounted(() => { void loadTrash() })
 </script>
 
@@ -45,9 +58,20 @@ onMounted(() => { void loadTrash() })
   <div>
     <AppTopbar title="Trash" :count="items.length" />
     <div class="flex max-w-[760px] flex-col gap-[18px] px-7 pb-7 pt-1 max-md:px-4">
-      <p class="text-sm-md text-fg-secondary">
-        Items stay here until you restore them or delete them forever.
-      </p>
+      <div class="flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch">
+        <p class="text-sm-md text-fg-secondary">
+          Items are deleted forever after {{ RETENTION_DAYS }} days in the trash.
+        </p>
+        <UiButton
+          v-if="items.length"
+          variant="outline"
+          size="sm"
+          class="shrink-0 border-danger/40 bg-danger-bg text-danger hover:border-danger hover:text-danger max-md:self-end"
+          @click="emptyTrash"
+        >
+          Empty trash
+        </UiButton>
+      </div>
 
       <TrashPageSkeleton v-if="loading" />
 
@@ -68,7 +92,7 @@ onMounted(() => { void loadTrash() })
               <span class="truncate text-base font-medium text-fg">{{ item.title }}</span>
               <span class="truncate text-xs text-fg-tertiary">
                 {{ item.siteName }}
-                <template v-if="item.deletedAt"> · Moved {{ formatRelative(item.deletedAt) }}</template>
+                <template v-if="item.deletedAt"> · Moved {{ formatRelative(item.deletedAt) }} · {{ daysLeft(item.deletedAt) }}</template>
               </span>
             </div>
           </div>
@@ -91,7 +115,7 @@ onMounted(() => { void loadTrash() })
         v-else
         icon="lucide:inbox"
         title="Trash is empty — nothing to restore."
-        description="Items you move to trash will rest here until you restore or delete them."
+        description="Items you move to trash rest here for 30 days, so you can restore them."
       />
     </div>
   </div>

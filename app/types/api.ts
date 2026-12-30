@@ -17,6 +17,7 @@ export interface ApiUser {
   firstName: string | null
   lastName: string | null
   emailVerifiedAt: string | null
+  defaultCollectionId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -33,7 +34,6 @@ export interface ApiCollection {
   id: string
   name: string
   description: string | null
-  readerContent: string | null
   color: string | null
   itemCount: number
   createdAt: string
@@ -54,6 +54,7 @@ export interface ApiSavedItem {
   normalizedUrl: string
   title: string | null
   description: string | null
+  readerContent: string | null
   siteName: string | null
   faviconUrl: string | null
   thumbnailUrl: string | null
@@ -66,14 +67,29 @@ export interface ApiSavedItem {
   lastVisitedAt: string | null
   createdAt: string
   updatedAt: string
+  deletedAt: string | null
   collections: Array<{ id: string; name: string; color: string | null }>
   tags: Array<{ id: string; name: string }>
+}
+
+export interface ApiSavedItemContent {
+  available: boolean
+  content: string | null
+  capturedAt: string | null
 }
 
 export interface Paginated<T> {
   data: T[]
   nextCursor: string | null
   hasMore: boolean
+}
+
+export interface ApiLibraryStats {
+  total: number
+  recent: number
+  favourites: number
+  trash: number
+  unread: number
 }
 
 export interface ApiErrorBody {
@@ -83,3 +99,12 @@ export interface ApiErrorBody {
   existingItem?: ApiSavedItem
 }
 
+
+export interface ApiMetadataPreview {
+  title: string | null
+  siteName: string | null
+  description: string | null
+  thumbnailUrl: string | null
+  contentType: string
+  readMinutes: number | null
+}

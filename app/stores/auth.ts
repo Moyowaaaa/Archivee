@@ -59,6 +59,29 @@ export const useAuthStore = defineStore('auth', () => {
     } finally { loading.value = false }
   }
 
+  async function updateProfile(input: { firstName?: string; lastName?: string; defaultCollectionId?: string | null }) {
+    error.value = ''
+    try {
+      user.value = await api.users.updateMe(input)
+      return true
+    } catch (cause: any) {
+      error.value = cause instanceof Error ? cause.message : 'Unable to update your profile'
+      return false
+    }
+  }
+
+  async function changePassword(currentPassword: string, newPassword: string) {
+    error.value = ''
+    try {
+      await api.users.changePassword({ currentPassword, newPassword })
+      await logout()
+      return true
+    } catch (cause: any) {
+      error.value = cause instanceof Error ? cause.message : 'Unable to change your password'
+      return false
+    }
+  }
+
   async function logout() {
     try { await api.auth.logout() } catch { /* clear the local session even if the API is unavailable */ }
     clearSession()
@@ -66,6 +89,6 @@ export const useAuthStore = defineStore('auth', () => {
     initialized.value = true
   }
 
-  return { user, loading, initialized, error, displayName, initialize, login, register, logout }
+  return { user, loading, initialized, error, displayName, initialize, login, register, updateProfile, changePassword, logout }
 })
 

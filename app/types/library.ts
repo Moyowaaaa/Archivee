@@ -29,6 +29,7 @@ export interface Item {
   title: string
   /** Plain-text excerpt or description. */
   excerpt?: string
+  readerContent?: string
   kind: MediaKind
   author?: string
   /** Reading time in minutes; videos use duration instead. */
@@ -40,6 +41,7 @@ export interface Item {
   tags: string[]
   tagIds?: string[]
   savedAt: string
+  deletedAt?: string
   publishedAt?: string
   favourite: boolean
   /** Whether a readable archived copy exists. */
@@ -49,6 +51,7 @@ export interface Item {
   extractionError?: string
   faviconUrl?: string
   thumbnailUrl?: string
+  assetUrl?: string
   /** For thread items. */
   postCount?: number
   /** For image items. */

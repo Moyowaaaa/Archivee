@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppSidebar from '~/components/layout/AppSidebar.vue'
+import UiToastHost from '~/components/ui/UiToastHost.vue'
 
 const saveDialog = useSaveDialogStore()
 const library = useLibraryStore()
@@ -41,5 +42,8 @@ onMounted(() => { void library.initialize() })
     <MobileTabBar class="lg:hidden" />
     <SaveUrlDialog />
     <CreateCollectionDialog />
+    <OrganizeItemDialog />
+    <ConfirmDialog />
+    <UiToastHost />
   </div>
 </template>

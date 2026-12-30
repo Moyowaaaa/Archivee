@@ -30,7 +30,7 @@ const dialogOpen = computed({
         </UiButton>
         <UiButton
           type="button"
-          :variant="confirm.intent === 'purge' ? 'danger' : 'solid'"
+          :variant="confirm.danger ? 'danger' : 'solid'"
           size="md"
           :disabled="confirm.submitting"
           @click="confirm.confirm()"

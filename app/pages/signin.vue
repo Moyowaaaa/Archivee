@@ -1,6 +1,13 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Sign in' })
+useSeoMeta({
+  title: 'Sign in',
+  description: 'Sign in to Archive and open your personal library.',
+  ogTitle: 'Sign in · Archive',
+  ogDescription: 'Sign in to Archive and open your personal library.',
+  twitterTitle: 'Sign in · Archive',
+  twitterDescription: 'Sign in to Archive and open your personal library.'
+})
 
 const email = ref('')
 const password = ref('')

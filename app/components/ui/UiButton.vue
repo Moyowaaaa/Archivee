@@ -11,13 +11,15 @@ const buttonVariants = cva(
         solid: 'bg-solid text-on-solid hover:bg-solid/90',
         outline: 'border border-border bg-surface text-fg-secondary hover:border-fg-tertiary/50 hover:text-fg',
         ghost: 'text-fg-secondary hover:bg-sidebar hover:text-fg',
-        soft: 'bg-accent-soft text-accent-text hover:bg-accent-soft/80'
+        soft: 'bg-accent-soft text-accent-text hover:bg-accent-soft/80',
+        danger: 'bg-danger text-white hover:bg-danger/90'
       },
       size: {
         sm: 'h-7 rounded-sm px-3 text-sm font-medium',
         md: 'h-8 rounded-sm px-3.5 text-sm font-semibold',
         lg: 'h-9 rounded-sm px-5 text-sm-md font-semibold',
         pill: 'h-8 rounded-full px-3 text-sm font-semibold',
+        auto: 'rounded-sm px-4 py-2.5 text-sm font-semibold',
         icon: 'size-7 rounded-sm'
       },
       block: {
@@ -29,8 +31,8 @@ const buttonVariants = cva(
 )
 
 interface Props {
-  variant?: 'accent' | 'solid' | 'outline' | 'ghost' | 'soft'
-  size?: 'sm' | 'md' | 'lg' | 'pill' | 'icon'
+  variant?: 'accent' | 'solid' | 'outline' | 'ghost' | 'soft' | 'danger'
+  size?: 'sm' | 'md' | 'lg' | 'pill' | 'auto' | 'icon'
   block?: boolean
   type?: ButtonHTMLAttributes['type']
   disabled?: boolean
